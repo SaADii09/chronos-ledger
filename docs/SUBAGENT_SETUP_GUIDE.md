@@ -72,7 +72,14 @@ The primary `build` agent is the orchestrator. It must not perform heavy multi-f
 - explicit outputs and verification commands;
 - no shared mutable files unless a later task explicitly serializes them.
 
-**Worktree isolation for parallel tasks** (the pattern that works here):
+**Single-folder-first (HARD RULE)**: work in the single working folder by default. Create a git
+worktree ONLY when a separate branch is genuinely required — genuinely parallel subagent fan-out
+with disjoint file scopes, or isolation from a foreign/conflicting writer. When a worktree's work
+is merged or abandoned, remove it immediately (`git worktree remove <path> --force`) and keep
+`git worktree list` clean. Never delete a worktree holding uncommitted in-flight work; let the
+task land, merge, then remove.
+
+**Worktree isolation for the exceptional parallel case**:
 
 ```bash
 git worktree add ../<slug>-t2 HEAD -q      # one worktree per parallel task

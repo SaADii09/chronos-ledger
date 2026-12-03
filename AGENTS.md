@@ -23,6 +23,15 @@ Use only the NVIDIA provider. Every model reference must start with `nvidia/`. D
 
 The primary `build` agent is the orchestrator. It must not perform heavy multi-file work directly.
 
+### Single-Folder-First Rule (worktrees only when a separate branch is truly needed)
+
+- Default: work in the single working folder (the main tree). All sequential task work happens there.
+- Create a git worktree ONLY when a separate branch is genuinely required: genuinely parallel
+  subagent fan-out with disjoint file scopes, or isolation from a foreign/conflicting writer.
+- When a worktree's work is merged (or abandoned), remove the worktree immediately
+  (`git worktree remove <path> --force`) and keep `git worktree list` clean.
+- Never delete a worktree that holds uncommitted in-flight work; let the task land, merge, then remove.
+
 Delegation order:
 
 1. `planner` — architecture, root-cause debugging, dependency analysis, and task breakdown.
