@@ -206,6 +206,14 @@
       "to": "nvidia/step-256k",
       "reason": "coder chain head glm-flash-1m returned HTTP 429 for Task 1 (second 429 today); rotated coder primary to step-256k (which delivered Task 6 cleanly) and re-dispatched; tree was clean",
       "timestamp": "2026-12-04T00:12:00+05:00"
+    },
+    {
+      "step": 4,
+      "kind": "model_health",
+      "from": "nvidia/step-256k",
+      "to": "nvidia/glm-flash-256k",
+      "reason": "Task 5 replay-bench coder hit HTTP 429 mid-work (likely contention with the parallel Task 4 coder on the same NVIDIA account); rotated to the next coder-chain model and re-dispatched with the assess-partial-work protocol",
+      "timestamp": "2026-12-04T01:55:00+05:00"
     }
   ],
   "blockers": [
