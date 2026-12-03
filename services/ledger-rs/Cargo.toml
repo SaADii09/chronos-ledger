@@ -32,3 +32,10 @@ axum-test = "14.0"
 [[bin]]
 name = "ledger-rs"
 path = "src/main.rs"
+
+# Step 4 benchmark harness binary. Auto-discovery would produce the same
+# target; declared explicitly so the bin name stays pinned and the service
+# binary above remains unambiguous.
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
