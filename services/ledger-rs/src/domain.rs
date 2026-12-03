@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 pub type AccountId = String;
 
 /// Supported ISO-4217 style currencies.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Currency {
     Usd,
     Pkr,
@@ -40,7 +40,7 @@ impl Currency {
 
 /// Account classes. Only [`AccountKind::Issuance`] (mint/seed) accounts may
 /// overdraw; `User`, `Merchant`, and `Treasury` accounts cannot.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum AccountKind {
     User,
     Merchant,
@@ -56,7 +56,7 @@ impl AccountKind {
 }
 
 /// A single ledger account snapshot.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Account {
     pub account_id: AccountId,
     pub currency: Currency,
@@ -68,7 +68,7 @@ pub struct Account {
 }
 
 /// A requested double-entry transfer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TransferRequest {
     pub debit_account_id: AccountId,
     pub credit_account_id: AccountId,
@@ -78,7 +78,7 @@ pub struct TransferRequest {
 }
 
 /// Receipt for a committed transfer (or its idempotent replay).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TransferReceipt {
     /// Deterministic hexadecimal transfer identifier.
     pub transfer_id: String,

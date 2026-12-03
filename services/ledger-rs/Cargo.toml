@@ -18,6 +18,10 @@ dashmap = "6.1"
 dotenvy = "0.15"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter","fmt"] }
+hex = "0.4"
+async-trait = "0.1"
+thiserror = "1.0"
 
 [dev-dependencies]
 tempfile = "3.10"
+axum-test = "14.0"
