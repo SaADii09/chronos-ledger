@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "project_name": "chronos-ledger",
+  "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
+  "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
+  "overall_status": "ready_for_agent",
+  "current_step": 0,
+  "last_updated": "2026-12-03T11:10:00+05:00",
+  "updated_by": "orchestrator_setup",
+  "environment": {
+    "rustc": null,
+    "cargo": null,
+    "python": null,
+    "node": null,
+    "docker": null,
+    "playwright": null,
+    "db_mode": "pending_step_0",
+    "cache_mode": "pending_step_0"
+  },
+  "steps": [
+    {
+      "step": 0,
+      "name": "Environment & Toolchain Verification",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": "Verify rustc, cargo, python, node, npm, playwright, docker; apply FALLBACKS.md if missing."
+    },
+    {
+      "step": 1,
+      "name": "Monorepo Scaffold & Env Templates",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 2,
+      "name": "Rust Double-Entry Core & Invariant Tests",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 3,
+      "name": "WAL Crash-Replay, Storage & Axum API",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 4,
+      "name": "Uniform & Zipfian Skew Benchmarks vs Baseline",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 5,
+      "name": "Python FastAPI Anomaly Forensics & Pytest",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 6,
+      "name": "Next.js Interactive Console & Cold-Start Banner",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 7,
+      "name": "Full Self-Test Suite & Playwright E2E",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 8,
+      "name": "GitHub Actions CI & Acceptance Verification",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    },
+    {
+      "step": 9,
+      "name": "Free-First Deploy Manifests & Optional AWS IaC",
+      "status": "pending",
+      "started_at": null,
+      "completed_at": null,
+      "evidence_commands": [],
+      "notes": ""
+    }
+  ],
+  "test_results": {
+    "rust_unit_and_invariant": { "status": "not_run", "passed": 0, "failed": 0 },
+    "rust_wal_crash_replay": { "status": "not_run", "hash_verified": false },
+    "python_pytest": { "status": "not_run", "passed": 0, "failed": 0 },
+    "web_build_and_lint": { "status": "not_run" },
+    "playwright_e2e": { "status": "not_run", "passed": 0, "failed": 0 }
+  },
+  "benchmark_summary": {
+    "results_file": "benchmarks/results.json",
+    "status": "not_run",
+    "mode_a_uniform_tps": null,
+    "mode_c_uniform_tps": null,
+    "mode_a_zipfian_tps": null,
+    "mode_c_zipfian_tps": null,
+    "wal_100k_replay_ms": null
+  },
+  "fallbacks_used": [],
+  "blockers": []
+}
