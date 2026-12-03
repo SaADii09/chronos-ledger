@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 4,
-  "last_updated": "2026-12-03T19:00:00+05:00",
+  "last_updated": "2026-12-03T19:15:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -67,15 +67,17 @@
     {
       "step": 3,
       "name": "WAL Crash-Replay, Storage & Axum API",
-      "status": "in_progress",
+      "status": "completed",
       "started_at": "2026-12-03T14:35:00+05:00",
-      "completed_at": null,
+      "completed_at": "2026-12-03T19:15:00+05:00",
       "evidence_commands": [
         "cargo fmt --manifest-path services/ledger-rs/Cargo.toml --check",
         "cargo clippy --manifest-path services/ledger-rs/Cargo.toml --all-targets -- -D warnings",
-        "cargo test --manifest-path services/ledger-rs/Cargo.toml"
+        "cargo test --manifest-path services/ledger-rs/Cargo.toml",
+        "cargo test --manifest-path services/ledger-rs/Cargo.toml --test crash_replay",
+        "cargo run --manifest-path services/ledger-rs/Cargo.toml (live smoke: health/accounts/transfer/state-hash/replay-verify match=true; restart recovery wal_seq=1, original receipt idempotent replay)"
       ],
-      "notes": "Task 1 complete, reviewed, fixed and verified: commits 3ef34fd (config+deps), 3a79bf2 (review fixes: zero-value rejection, whitespace trim, empty-string handling, 25 config_env tests), 7b34072 (serde derives + support deps, additive). Verified: fmt/clippy clean, cargo test 53 passed / 0 failed (23 lib + 25 config_env + 5 property). Tasks 2-4 (WAL, storage, API, crash-replay) IN FLIGHT via coder subagents on glm-flash-256k in isolated worktrees. Task 3 (Storage) MERGED and verified on main: commits dd846a9 + merge 64d554d; gates fmt/clippy -D warnings clean, cargo test 63 passed / 0 failed (33 lib incl. 10 storage tests, 25 config_env, 5 step-2 property) with no cloud credentials; fixed PG-vs-SQLite boolean decode mismatch and a credential-logging leak found in inherited partial code. Task 2 (WAL) MERGED and verified on main: commits de0f739 + merge 070a6cb (one lib.rs conflict resolved to keep both modules); gates fmt/clippy -D warnings clean, cargo test 74 passed / 0 failed (44 lib incl. 11 wal, 25 config_env, 5 step-2 property). Engine hooks implemented from scratch (they were absent from inherited partial work); commit lock keeps futures Send; concurrent committers proven to get distinct sequences. Task 4 hand-off: LedgerError has no I/O variant, so WAL append failures reuse InvalidAmount (400 may mean persist-failed) and freshness guard reuses IdempotencyConflict. Batch 2 fully landed; worktrees t2/t3 removed (single-folder-first rule, commit e3eb3d5); git worktree list clean. Task 2 review COMPLETE: verdict approve (static spec review; dynamic verification 74/74 already run by orchestrator). Task 3 review COMPLETE: approve. Batch 2 fully closed. Batch 3 first half landed: Task 4 API committed 7cbb99b on main and independently verified (fmt/clippy -D warnings clean, 89/89 tests: 59 lib incl. 15 api, 25 config_env, 5 step-2 property). Task 4 review dispatched. Task 5 crash-replay MERGED: commit 17ec1e6, merge 72c269b; verified 93/93 on main (59 lib, 25 config_env, 4 crash_replay, 5 property). Review COMPLETE: approve, zero findings (line-verified truthfulness of all 4 tests incl. independent shadow engine, byte-exact hash equality, per-committer sequence proof). Windows bug found by Task 5 and fix MERGED: commit 5ecb3ec, merge 6546c80 — writer-open truncation uses a short-lived write(true) handle (append-mode set_len probed to fail on all variants); regression test added; 94/94 green on main; worktree t5 removed (worktree list = main only). Task 4 review fixes APPLIED and verified: commit 131cb16 (wal_seq captured after WAL flush; engine doc comment for the two-commit-path limitation). sqlx vendored finding rejected with source-verified evidence (feature absent in 0.8.6; would hard-fail). Task 4 fully closed. Task 6 hand-offs recorded: initial_wal_seq from ReplaySummary::recovered_seq; seed accounts only via API/DB path; never mutate engine outside the WAL path. NOTE: this entry was falsely marked completed elsewhere (claimed WAL/storage/API done and 53 tests) — corrected to ground truth; Step 3 is NOT complete until Batch 2-4 merge, verify, and Task 6 bootstrap passes. RECURRING HAZARD: an unidentified writer keeps recreating src/wal.rs, src/storage.rs, src/api.rs, src/main.rs in the main tree (unverified, fail to compile); copies quarantined in conflict-snapshots/ + temp, committed tree kept clean, no product work lost."
+      "notes": "STEP 3 COMPLETE — all 6 tasks merged, independently gate-verified on main, and reviewed. Commits: config 3ef34fd/3a79bf2/7b34072; WAL de0f739+merge 070a6cb (review approve); storage dd846a9+merge 64d554d (review approve); API 7cbb99b + review fixes 131cb16; crash-replay 17ec1e6+merge 72c269b (review approve, zero findings); Windows WAL tail-truncation fix 5ecb3ec+merge 6546c80 (regression-tested); bootstrap a7b76a1 (bin target main.rs, live restart-recovery smoke). Final verification: fmt clean, clippy -D warnings clean, cargo test 97/97 (60 lib, 3 bin, 25 config_env, 4 crash_replay, 5 step-2 property). Crash replay proves exact SHA-256 shadow==live over 5,000 transfers with a corrupted trailing frame. Live smoke: fresh boot + restart on same store (recovered wal_seq, original receipt replayed, match=true). Model-health fallback once for Task 6 (glm-flash-1m 429 -> step-256k). Worktrees all removed (single-folder-first rule)."
     },
     {
       "step": 4,
@@ -144,10 +146,10 @@
       "failed": 0
     },
     "rust_wal_crash_replay": {
-      "status": "not_run",
-      "passed": 0,
+      "status": "passed",
+      "passed": 4,
       "failed": 0,
-      "hash_verified": false
+      "hash_verified": true
     },
     "python_pytest": {
       "status": "not_run",
