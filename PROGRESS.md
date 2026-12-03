@@ -10,7 +10,7 @@
 | 0 | Environment & Toolchain Verification | `completed` | `rustc 1.99.1`, `cargo 1.99.1`, `Python 3.13.1`, `pip 25.0.1`, `Node v26.14.0`, `npm 11.19.0`, `Git 2.56.1`; Docker optional not installed; Rust host `x86_64-pc-windows-gnu` |
 | 1 | Monorepo Scaffold & Env Templates | `completed` | Scaffold, `.env.example`, and PowerShell scripts created; `check_env.ps1` exits 0; Docker optional warning is clean |
 | 2 | Rust Double-Entry Core & Invariant Tests | `completed` | `cargo test`: 28 passed / 0 failed; `cargo fmt --check` clean; `cargo clippy -D warnings` clean; no `f32`/`f64`; 10k concurrent invariant test passed |
-| 3 | WAL Crash-Replay, Storage & Axum API | `pending` | CRC32 WAL, SHA-256 state hash, Postgres/SQLite + HTTP API |
+| 3 | WAL Crash-Replay, Storage & Axum API | `in_progress` | Started `2026-12-03T14:14:13+05:00`; CRC32 WAL, SHA-256 state hash, Postgres/SQLite + HTTP API via planner/coder |
 | 4 | Uniform & Zipfian Skew Benchmarks vs Baseline | `pending` | Mode A vs B vs C + 100k WAL replay -> `benchmarks/results.json` |
 | 5 | Python FastAPI Anomaly Forensics & Pytest | `pending` | Statistical rules + seeded Isolation Forest + `pytest` |
 | 6 | Next.js Interactive Console & Cold-Start Banner | `pending` | Ledger explorer, replay verifier, charts, forensics feed |
