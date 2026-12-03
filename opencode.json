@@ -1,0 +1,140 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "nvidia/step-256k",
+  "default_agent": "build",
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "nvidia",
+      "effect": "allow"
+    }
+  ],
+  "providers": {
+    "nvidia": {
+      "models": {
+        "step-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "step-1m": {
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          }
+        },
+        "ultra-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "ds-flash-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "glm-flash-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "minimax-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 65536
+          }
+        },
+        "laguna-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 16384
+          }
+        },
+        "glm-flash-1m": {
+          "limit": {
+            "context": 1000000,
+            "output": 131072
+          }
+        },
+        "lightning-256k": {
+          "limit": {
+            "context": 262144,
+            "output": 16384
+          }
+        },
+        "glm-flash-128k": {
+          "limit": {
+            "context": 131072,
+            "output": 32768
+          }
+        },
+        "vl-super-128k": {
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "agents": {
+    "build": {
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "planner",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "sweeper",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "coder",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "fast-worker",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "vision-qa",
+          "effect": "allow"
+        }
+      ]
+    },
+    "planner": {
+      "model": "nvidia/ultra-256k"
+    },
+    "coder": {
+      "model": "nvidia/ds-flash-256k"
+    },
+    "sweeper": {
+      "model": "nvidia/laguna-256k"
+    },
+    "fast-worker": {
+      "model": "nvidia/lightning-256k"
+    },
+    "vision-qa": {
+      "model": "nvidia/vl-super-128k"
+    }
+  }
+}
