@@ -18,12 +18,14 @@
 pub mod mode_a;
 pub mod mode_bc;
 pub mod prng;
+pub mod replay_bench;
 pub mod schema;
 pub mod stats;
 
 pub use mode_a::{run_mode_a, ModeAResult};
 pub use mode_bc::{run_mode_b, run_mode_c, ModeBCResult};
 pub use prng::*;
+pub use replay_bench::run_replay_benchmark;
 pub use schema::*;
 pub use stats::*;
 
