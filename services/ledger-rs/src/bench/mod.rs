@@ -15,10 +15,12 @@
 //! * the PRNG is seeded and reproducible so cells are comparable;
 //! * the results schema mirrors `BENCHMARKS.md` §4 field-for-field.
 
+pub mod mode_bc;
 pub mod prng;
 pub mod schema;
 pub mod stats;
 
+pub use mode_bc::{run_mode_b, run_mode_c, ModeBCResult};
 pub use prng::*;
 pub use schema::*;
 pub use stats::*;
