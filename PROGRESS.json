@@ -4,8 +4,8 @@
   "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
-  "current_step": 3,
-  "last_updated": "2026-12-03T14:14:13+05:00",
+  "current_step": 4,
+  "last_updated": "2026-12-03T16:45:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -68,10 +68,14 @@
       "step": 3,
       "name": "WAL Crash-Replay, Storage & Axum API",
       "status": "in_progress",
-      "started_at": null,
+      "started_at": "2026-12-03T14:35:00+05:00",
       "completed_at": null,
-      "evidence_commands": [],
-      "notes": ""
+      "evidence_commands": [
+        "cargo fmt --manifest-path services/ledger-rs/Cargo.toml --check",
+        "cargo clippy --manifest-path services/ledger-rs/Cargo.toml --all-targets -- -D warnings",
+        "cargo test --manifest-path services/ledger-rs/Cargo.toml"
+      ],
+      "notes": "Task 1 complete, reviewed, fixed and verified: commits 3ef34fd (config+deps), 3a79bf2 (review fixes: zero-value rejection, whitespace trim, empty-string handling, 25 config_env tests), 7b34072 (serde derives + support deps, additive). Verified: fmt/clippy clean, cargo test 53 passed / 0 failed (23 lib + 25 config_env + 5 property). Tasks 2-4 (WAL, storage, API, crash-replay) are IN FLIGHT via coder subagents on glm-flash-256k in isolated worktrees t2/t3 from HEAD 7b34072; not yet merged or verified. NOTE: this entry was falsely marked completed elsewhere (claimed WAL/storage/API done and 53 tests) — corrected to ground truth; Step 3 is NOT complete until Batch 2-4 merge, verify, and Task 6 bootstrap passes. RECURRING HAZARD: an unidentified writer keeps recreating src/wal.rs, src/storage.rs, src/api.rs, src/main.rs in the main tree (unverified, fail to compile); copies quarantined in conflict-snapshots/ + temp, committed tree kept clean, no product work lost."
     },
     {
       "step": 4,
@@ -130,7 +134,8 @@
   ],
   "test_results": {
     "rust_unit_and_invariant": { "status": "passed", "passed": 28, "failed": 0 },
-    "rust_wal_crash_replay": { "status": "not_run", "hash_verified": false },
+    "rust_config_env": { "status": "passed", "passed": 25, "failed": 0 },
+    "rust_wal_crash_replay": { "status": "not_run", "passed": 0, "failed": 0, "hash_verified": false },
     "python_pytest": { "status": "not_run", "passed": 0, "failed": 0 },
     "web_build_and_lint": { "status": "not_run" },
     "playwright_e2e": { "status": "not_run", "passed": 0, "failed": 0 }
@@ -162,5 +167,14 @@
       "timestamp": "2026-12-03T13:41:00+05:00"
     }
   ],
-  "blockers": []
+  "blockers": [
+    {
+      "step": 3,
+      "kind": "workspace_conflict",
+      "detail": "RESOLVED 15:28: unidentified concurrent session wrote src/wal.rs, src/storage.rs, src/api.rs, src/main.rs into the working tree during Task 1 (15:12-15:25). Orchestrator confirmed exclusive registry ownership of Step 3 Tasks 2-4 for this worker and cleared Batch 2. Foreign unverified files quarantined (preserved in temp + conflict-snapshots); committed state 3ef34fd clean and verified.",
+      "board_message": "msg_4536d560-a2d8-4ab2-b1a4-b90178eaee80_2",
+      "status": "resolved",
+      "timestamp": "2026-12-03T15:28:00+05:00"
+    }
+  ]
 }
