@@ -66,7 +66,7 @@ Failure handling:
 2. Use `planner` for architectural or cross-service failures.
 3. Use `coder` for localized implementation failures.
 4. Use `fast-worker` for lint, typecheck, unit-test, and boilerplate failures.
-5. Apply the fix and re-run every relevant check.
+5. Have the responsible subagent apply the fix, then re-run every relevant check.
 6. Stop only after all checks pass or after 3 consecutive retries fail on the same root cause; in that case, report the root cause and leave the failure unresolved.
 
 ## Model Health Handling

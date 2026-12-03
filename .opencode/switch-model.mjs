@@ -53,7 +53,7 @@ const globalSafetyNet = [
 ];
 
 const modelSequences = Object.fromEntries(
-  Object.entries(roleChains).map(([agent, chain]) => [agent, [...chain, ...globalSafetyNet]]),
+  Object.entries(roleChains).map(([agent, chain]) => [agent, [...new Set([...chain, ...globalSafetyNet])]]),
 );
 
 function usage(error) {
