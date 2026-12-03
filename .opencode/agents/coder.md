@@ -17,9 +17,9 @@ Implement only the assigned files and tests. Follow the plan exactly, keep chang
 
 NVIDIA-only model chain:
 
-1. `nvidia/glm-flash-256k`
-2. `nvidia/step-1m`
-3. `nvidia/laguna-256k`
+1. `nvidia/glm-flash-1m`
+2. `nvidia/step-256k`
+3. `nvidia/glm-flash-256k`
 
 Global Safety Net after the role chain:
 

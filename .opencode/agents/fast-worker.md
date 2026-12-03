@@ -17,9 +17,9 @@ Execute only isolated, clearly scoped micro-tasks: boilerplate, repetitive edits
 
 NVIDIA-only model chain:
 
-1. `nvidia/glm-flash-256k`
-2. `nvidia/laguna-256k`
-3. `nvidia/step-256k`
+1. `nvidia/step-256k`
+2. `nvidia/vl-super-128k`
+3. `nvidia/glm-flash-256k`
 
 Global Safety Net after the role chain:
 

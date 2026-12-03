@@ -17,9 +17,9 @@ Trace cross-file flows, summarize large modules, find dead code, and read large 
 
 NVIDIA-only model chain:
 
-1. `nvidia/laguna-256k`
-2. `nvidia/glm-flash-1m`
-3. `nvidia/step-1m`
+1. `nvidia/glm-flash-1m`
+2. `nvidia/step-1m`
+3. `nvidia/laguna-256k`
 
 Global Safety Net after the role chain:
 

@@ -19,7 +19,7 @@ NVIDIA-only model chain:
 
 1. `nvidia/vl-super-128k`
 2. `nvidia/step-256k`
-3. `nvidia/minimax-256k`
+3. `nvidia/lightning-256k`
 
 Global Safety Net after the role chain:
 
