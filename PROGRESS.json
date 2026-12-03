@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 2,
-  "last_updated": "2026-12-03T12:55:02+05:00",
+  "last_updated": "2026-12-03T13:41:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -57,7 +57,7 @@
       "started_at": "2026-12-03T12:55:02+05:00",
       "completed_at": null,
       "evidence_commands": [],
-      "notes": "Started Rust deterministic double-entry domain/engine implementation and required unit/property tests via coder."
+      "notes": "Coder stalled after creating Cargo.toml and src/lib.rs; domain.rs, engine.rs, and tests remain missing. Relaunched on nvidia/step-256k to continue from existing files."
     },
     {
       "step": 3,
@@ -147,6 +147,14 @@
       "to": "nvidia/glm-flash-256k",
       "reason": "coder role-chain model reported end-of-life at NVIDIA provider",
       "timestamp": "2026-12-03T12:56:20+05:00"
+    },
+    {
+      "step": 2,
+      "kind": "model_health",
+      "from": "nvidia/glm-flash-256k",
+      "to": "nvidia/step-256k",
+      "reason": "coder subagent stalled after creating Cargo.toml and lib.rs; jumped to Global Safety Net primary for reliability on critical path",
+      "timestamp": "2026-12-03T13:41:00+05:00"
     }
   ],
   "blockers": []
