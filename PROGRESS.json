@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 4,
-  "last_updated": "2026-12-03T19:15:00+05:00",
+  "last_updated": "2026-12-04T00:10:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -82,11 +82,11 @@
     {
       "step": 4,
       "name": "Uniform & Zipfian Skew Benchmarks vs Baseline",
-      "status": "pending",
-      "started_at": null,
+      "status": "in_progress",
+      "started_at": "2026-12-04T00:10:00+05:00",
       "completed_at": null,
       "evidence_commands": [],
-      "notes": ""
+      "notes": "Step 4 plan approved (2-round validation) at docs/superpowers/plans/2026-12-03-step4-benchmarks.md. Task 1 (bench scaffold: PRNG/stats/schema/env) dispatched on glm-flash-1m in the single folder. Batches: 2&3 Mode A sqlite_fallback row-lock baseline vs engine single/group-commit WAL; 4&5 workloads (uniform 10k @ 16/64/128 concurrency, Zipfian 80% top-5, 100k transfers/cell, 3 runs) + 100k cold replay x3 with exact SHA-256; 6 full run writing committed benchmarks/results.json + REPORT.md."
     },
     {
       "step": 5,
