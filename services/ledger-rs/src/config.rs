@@ -14,10 +14,16 @@
 //! | `CHRONOS_WAL_BATCH_MAX` | [`Settings::wal_batch_max`] | `256` |
 //! | `CHRONOS_WAL_BATCH_WINDOW_US` | [`Settings::wal_batch_window_us`] | `100` |
 //!
-//! An unset variable always falls back to its default. A set-but-invalid
+//! An unset variable — or one set to an empty or whitespace-only value —
+//! always falls back to its default. Every value is whitespace-trimmed
+//! before parsing, so `" postgres "` parses as `postgres`; error payloads
+//! keep the original (untrimmed) value for debuggability. A set-but-invalid
 //! value is an error: unknown `CHRONOS_DB_MODE` values yield
 //! [`ConfigError::InvalidDbMode`], and unparseable numeric or boolean values
-//! yield [`ConfigError::ParseError`].
+//! yield [`ConfigError::ParseError`]. Numeric knobs must additionally be
+//! non-zero: `LEDGER_PORT=0` is unbindable, and zero `CHRONOS_WAL_BATCH_*`
+//! knobs would introduce divide-by-zero / zero-window bugs in the future
+//! WAL group-commit writer.
 
 use std::env;
 use std::fmt;
@@ -47,13 +53,15 @@ impl DbMode {
         }
     }
 
-    fn parse(value: &str) -> Result<Self, ConfigError> {
+    /// Parses a whitespace-trimmed mode name, case-insensitively; `None`
+    /// for unknown values (the caller owns the error payload).
+    fn parse(value: &str) -> Option<Self> {
         let normalized = value.to_ascii_lowercase();
         match normalized.as_str() {
-            "auto" => Ok(DbMode::Auto),
-            "postgres" => Ok(DbMode::Postgres),
-            "sqlite" => Ok(DbMode::Sqlite),
-            _ => Err(ConfigError::InvalidDbMode(value.to_string())),
+            "auto" => Some(DbMode::Auto),
+            "postgres" => Some(DbMode::Postgres),
+            "sqlite" => Some(DbMode::Sqlite),
+            _ => None,
         }
     }
 }
@@ -138,26 +146,25 @@ pub struct Settings {
 
 impl Settings {
     /// Loads settings from the process environment, applying the documented
-    /// defaults for every unset variable.
+    /// defaults for every unset (or whitespace-only) variable.
     pub fn load() -> Result<Self, ConfigError> {
-        let db_mode = read_env("CHRONOS_DB_MODE")?;
-        let db_mode = match db_mode {
-            Some(value) => DbMode::parse(&value)?,
+        let db_mode = match read_env_trimmed("CHRONOS_DB_MODE")? {
+            Some((value, raw)) => DbMode::parse(&value).ok_or(ConfigError::InvalidDbMode(raw))?,
             None => DbMode::Auto,
         };
 
-        let database_url = read_env("DATABASE_URL")?;
-        let redis_url = read_env("REDIS_URL")?;
+        let database_url = read_env_trimmed("DATABASE_URL")?.map(|(value, _)| value);
+        let redis_url = read_env_trimmed("REDIS_URL")?.map(|(value, _)| value);
 
-        let wal_path = match read_env("CHRONOS_WAL_PATH")? {
-            Some(value) => PathBuf::from(value),
+        let wal_path = match read_env_trimmed("CHRONOS_WAL_PATH")? {
+            Some((value, _)) => PathBuf::from(value),
             None => PathBuf::from("./chronos.wal"),
         };
 
-        let ledger_port = parse_env("LEDGER_PORT", 8080)?;
+        let ledger_port = parse_env_nonzero("LEDGER_PORT", 8080u16)?;
         let enable_bench = parse_bench_flag("CHRONOS_ENABLE_BENCH")?;
-        let wal_batch_max = parse_env("CHRONOS_WAL_BATCH_MAX", 256usize)?;
-        let wal_batch_window_us = parse_env("CHRONOS_WAL_BATCH_WINDOW_US", 100u64)?;
+        let wal_batch_max = parse_env_nonzero("CHRONOS_WAL_BATCH_MAX", 256usize)?;
+        let wal_batch_window_us = parse_env_nonzero("CHRONOS_WAL_BATCH_WINDOW_US", 100u64)?;
 
         Ok(Settings {
             db_mode,
@@ -175,7 +182,7 @@ impl Settings {
 const NON_UNICODE_PLACEHOLDER: &str = "<not-unicode>";
 
 /// Reads an optional string variable; `None` when unset.
-fn read_env(key: &str) -> Result<Option<String>, ConfigError> {
+fn read_env_raw(key: &str) -> Result<Option<String>, ConfigError> {
     match env::var(key) {
         Ok(value) => Ok(Some(value)),
         Err(env::VarError::NotPresent) => Ok(None),
@@ -186,30 +193,63 @@ fn read_env(key: &str) -> Result<Option<String>, ConfigError> {
     }
 }
 
-/// Reads an integer-like variable with a default for the unset case.
-fn parse_env<T>(key: &str, default: T) -> Result<T, ConfigError>
+/// Reads an optional string variable normalized for parsing: the value is
+/// whitespace-trimmed, and empty or whitespace-only values are treated as
+/// unset. Returns the trimmed value together with the original raw value so
+/// error payloads stay debuggable.
+fn read_env_trimmed(key: &str) -> Result<Option<(String, String)>, ConfigError> {
+    match read_env_raw(key)? {
+        Some(raw) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                Ok(None)
+            } else {
+                Ok(Some((trimmed.to_string(), raw)))
+            }
+        }
+        None => Ok(None),
+    }
+}
+
+/// Reads a positive integer-like variable with a default for the unset case.
+/// Zero is rejected: it is never a valid setting for these knobs (port 0 is
+/// unbindable, and zero WAL batch knobs would cause divide-by-zero /
+/// zero-window bugs). The error payload keeps the original (untrimmed)
+/// value. [`Default::default`] is the zero sentinel — every integer type
+/// used here (`u16`, `usize`, `u64`) defaults to `0`.
+fn parse_env_nonzero<T>(key: &str, default: T) -> Result<T, ConfigError>
 where
-    T: FromStr,
+    T: FromStr + Default + PartialEq,
 {
-    match read_env(key)? {
-        Some(value) => value.parse::<T>().map_err(|_| ConfigError::ParseError {
-            key: key.to_string(),
-            value: value.clone(),
-        }),
+    match read_env_trimmed(key)? {
+        Some((value, raw)) => {
+            let parse_error = || ConfigError::ParseError {
+                key: key.to_string(),
+                value: raw.clone(),
+            };
+            let parsed = value.parse::<T>().map_err(|_| parse_error())?;
+            if parsed == T::default() {
+                Err(parse_error())
+            } else {
+                Ok(parsed)
+            }
+        }
         None => Ok(default),
     }
 }
 
 /// Reads the benchmark flag. Accepted values are `true`, `false`, `1`, and
-/// `0`, case-insensitively; anything else is a [`ConfigError::ParseError`].
+/// `0`, case-insensitively and whitespace-tolerant; anything else is a
+/// [`ConfigError::ParseError`] whose payload keeps the original (untrimmed)
+/// value.
 fn parse_bench_flag(key: &str) -> Result<bool, ConfigError> {
-    match read_env(key)? {
-        Some(value) => match value.to_ascii_lowercase().as_str() {
+    match read_env_trimmed(key)? {
+        Some((value, raw)) => match value.to_ascii_lowercase().as_str() {
             "true" | "1" => Ok(true),
             "false" | "0" => Ok(false),
             _ => Err(ConfigError::ParseError {
                 key: key.to_string(),
-                value,
+                value: raw,
             }),
         },
         None => Ok(false),

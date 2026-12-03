@@ -199,3 +199,126 @@ fn invalid_port_returns_parse_error() {
         );
     });
 }
+
+#[test]
+fn port_zero_rejected() {
+    with_env(&[("LEDGER_PORT", "0")], || {
+        let err = Settings::load().expect_err("port 0 is unbindable and must be rejected");
+        assert!(
+            matches!(err, ConfigError::ParseError { ref key, ref value }
+                if key == "LEDGER_PORT" && value == "0"),
+            "expected ParseError {{ LEDGER_PORT, \"0\" }}, got {err:?}"
+        );
+    });
+}
+
+#[test]
+fn port_overflow_rejected() {
+    with_env(&[("LEDGER_PORT", "70000")], || {
+        let err = Settings::load().expect_err("ports above u16::MAX must be rejected");
+        assert!(
+            matches!(err, ConfigError::ParseError { ref key, .. } if key == "LEDGER_PORT"),
+            "expected ConfigError::ParseError for LEDGER_PORT, got {err:?}"
+        );
+    });
+}
+
+#[test]
+fn wal_batch_max_zero_rejected() {
+    with_env(&[("CHRONOS_WAL_BATCH_MAX", "0")], || {
+        let err = Settings::load().expect_err("zero batch max must be rejected");
+        assert!(
+            matches!(err, ConfigError::ParseError { ref key, .. }
+                if key == "CHRONOS_WAL_BATCH_MAX"),
+            "expected ConfigError::ParseError for CHRONOS_WAL_BATCH_MAX, got {err:?}"
+        );
+    });
+}
+
+#[test]
+fn wal_batch_window_us_zero_rejected() {
+    with_env(&[("CHRONOS_WAL_BATCH_WINDOW_US", "0")], || {
+        let err = Settings::load().expect_err("zero batch window must be rejected");
+        assert!(
+            matches!(err, ConfigError::ParseError { ref key, .. }
+                if key == "CHRONOS_WAL_BATCH_WINDOW_US"),
+            "expected ConfigError::ParseError for CHRONOS_WAL_BATCH_WINDOW_US, got {err:?}"
+        );
+    });
+}
+
+#[test]
+fn db_mode_surrounding_whitespace_is_trimmed() {
+    with_env(&[("CHRONOS_DB_MODE", " postgres ")], || {
+        let settings = Settings::load().expect("trimmed db mode must load");
+        assert_eq!(settings.db_mode, DbMode::Postgres);
+    });
+}
+
+#[test]
+fn empty_wal_path_falls_back_to_default() {
+    with_env(&[("CHRONOS_WAL_PATH", "")], || {
+        let settings = Settings::load().expect("empty WAL path must fall back to default");
+        assert_eq!(settings.wal_path, PathBuf::from("./chronos.wal"));
+    });
+}
+
+#[test]
+fn empty_database_url_is_none() {
+    with_env(&[("DATABASE_URL", "")], || {
+        let settings = Settings::load().expect("empty DATABASE_URL must load as None");
+        assert_eq!(settings.database_url, None);
+    });
+}
+
+#[test]
+fn whitespace_only_values_fall_back_to_defaults() {
+    with_env(
+        &[
+            ("CHRONOS_DB_MODE", "   "),
+            ("LEDGER_PORT", "\t"),
+            ("CHRONOS_WAL_BATCH_MAX", " "),
+        ],
+        || {
+            let settings = Settings::load().expect("whitespace-only values must use defaults");
+            assert_eq!(settings.db_mode, DbMode::Auto);
+            assert_eq!(settings.ledger_port, 8080);
+            assert_eq!(settings.wal_batch_max, 256);
+        },
+    );
+}
+
+#[test]
+fn numeric_values_are_trimmed_before_parsing() {
+    with_env(&[("LEDGER_PORT", " 9090 ")], || {
+        let settings = Settings::load().expect("trimmed port must load");
+        assert_eq!(settings.ledger_port, 9090);
+    });
+}
+
+#[test]
+fn bench_flag_is_trimmed_and_case_insensitive() {
+    with_env(&[("CHRONOS_ENABLE_BENCH", " TRUE ")], || {
+        let settings = Settings::load().expect("trimmed bench flag must load");
+        assert!(settings.enable_bench);
+    });
+}
+
+#[test]
+fn parse_error_payload_keeps_original_untrimmed_value() {
+    with_env(&[("LEDGER_PORT", " 0 ")], || {
+        let err = Settings::load().expect_err("padded zero port must be rejected");
+        assert!(
+            matches!(err, ConfigError::ParseError { ref value, .. } if value == " 0 "),
+            "error payload must keep the original untrimmed value, got {err:?}"
+        );
+    });
+}
+
+#[test]
+fn url_values_are_trimmed() {
+    with_env(&[("REDIS_URL", " redis://cache:6379/0 ")], || {
+        let settings = Settings::load().expect("trimmed redis url must load");
+        assert_eq!(settings.redis_url.as_deref(), Some("redis://cache:6379/0"));
+    });
+}
