@@ -1,4 +1,5 @@
-//! ChronosLedger core: deterministic double-entry ledger domain and engine.
+//! ChronosLedger core: deterministic double-entry ledger domain, engine, and
+//! service configuration.
 //!
 //! Arithmetic rules enforced across this crate:
 //! - Balances and transfer amounts are signed integer minor units (`i64`).
@@ -7,5 +8,6 @@
 
 #![forbid(unsafe_code)]
 
+pub mod config;
 pub mod domain;
 pub mod engine;
