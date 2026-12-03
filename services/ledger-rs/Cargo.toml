@@ -1,0 +1,8 @@
+[package]
+name = "ledger-rs"
+version = "0.1.0"
+edition = "2021"
+description = "ChronosLedger deterministic double-entry ledger core (domain + engine)"
+
+[dependencies]
+sha2 = "0.10"
