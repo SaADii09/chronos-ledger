@@ -4,8 +4,8 @@
   "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
-  "current_step": 2,
-  "last_updated": "2026-12-03T13:41:00+05:00",
+  "current_step": 3,
+  "last_updated": "2026-12-03T14:09:14+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -53,11 +53,16 @@
     {
       "step": 2,
       "name": "Rust Double-Entry Core & Invariant Tests",
-      "status": "in_progress",
+      "status": "completed",
       "started_at": "2026-12-03T12:55:02+05:00",
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": "Coder stalled after creating Cargo.toml and src/lib.rs; domain.rs, engine.rs, and tests remain missing. Relaunched on nvidia/step-256k to continue from existing files."
+      "completed_at": "2026-12-03T14:09:14+05:00",
+      "evidence_commands": [
+        "cargo test --manifest-path services/ledger-rs/Cargo.toml",
+        "cargo fmt --manifest-path services/ledger-rs/Cargo.toml --check",
+        "cargo clippy --manifest-path services/ledger-rs/Cargo.toml --all-targets -- -D warnings",
+        "grep -RInE '\\b(f32|f64)\\b' services/ledger-rs/src services/ledger-rs/tests"
+      ],
+      "notes": "Rust deterministic double-entry core implemented. cargo test: 28 passed / 0 failed; fmt and clippy clean; no f32/f64 in Rust source/tests. Model-health fallback was needed: ds-flash-256k EOL, glm-flash-256k slow but completed, step-256k reconciled final state. Known internal limitations to map carefully in Step 3: duplicate account returns IdempotencyConflict; invalid idempotency-key length returns InvalidAmount; unknown currency returns CurrencyMismatch."
     },
     {
       "step": 3,
@@ -124,7 +129,7 @@
     }
   ],
   "test_results": {
-    "rust_unit_and_invariant": { "status": "not_run", "passed": 0, "failed": 0 },
+    "rust_unit_and_invariant": { "status": "passed", "passed": 28, "failed": 0 },
     "rust_wal_crash_replay": { "status": "not_run", "hash_verified": false },
     "python_pytest": { "status": "not_run", "passed": 0, "failed": 0 },
     "web_build_and_lint": { "status": "not_run" },

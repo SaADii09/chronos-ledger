@@ -1,6 +1,6 @@
 # Build Progress — ChronosLedger (`PROGRESS.md`)
 
-> **Status:** `in_progress` · **Current Step:** `2 (Rust Double-Entry Core & Invariant Tests)`  
+> **Status:** `in_progress` · **Current Step:** `3 (WAL Crash-Replay, Storage & Axum API)`  
 > **Machine-Readable Counterpart:** [`PROGRESS.json`](./PROGRESS.json)
 
 ## Step Tracker
@@ -9,7 +9,7 @@
 |---:|---|---|---|
 | 0 | Environment & Toolchain Verification | `completed` | `rustc 1.99.1`, `cargo 1.99.1`, `Python 3.13.1`, `pip 25.0.1`, `Node v26.14.0`, `npm 11.19.0`, `Git 2.56.1`; Docker optional not installed; Rust host `x86_64-pc-windows-gnu` |
 | 1 | Monorepo Scaffold & Env Templates | `completed` | Scaffold, `.env.example`, and PowerShell scripts created; `check_env.ps1` exits 0; Docker optional warning is clean |
-| 2 | Rust Double-Entry Core & Invariant Tests | `in_progress` | Started `2026-12-03T12:55:02+05:00`; integer minor units, overdraft & idempotency tests via `coder` |
+| 2 | Rust Double-Entry Core & Invariant Tests | `completed` | `cargo test`: 28 passed / 0 failed; `cargo fmt --check` clean; `cargo clippy -D warnings` clean; no `f32`/`f64`; 10k concurrent invariant test passed |
 | 3 | WAL Crash-Replay, Storage & Axum API | `pending` | CRC32 WAL, SHA-256 state hash, Postgres/SQLite + HTTP API |
 | 4 | Uniform & Zipfian Skew Benchmarks vs Baseline | `pending` | Mode A vs B vs C + 100k WAL replay -> `benchmarks/results.json` |
 | 5 | Python FastAPI Anomaly Forensics & Pytest | `pending` | Statistical rules + seeded Isolation Forest + `pytest` |
@@ -19,7 +19,7 @@
 | 9 | Free-First Deploy Manifests & Optional AWS IaC | `pending` | Render, HF Spaces, Vercel, Neon/Upstash + `infra/aws-optional/` |
 
 ## Test & Benchmark Heartbeat
-- **Rust Tests:** `not_run`
+- **Rust Tests:** `28 passed / 0 failed`
 - **WAL Crash-Replay Determinism:** `not_run`
 - **Python Pytest:** `not_run`
 - **Next.js Build & Lint:** `not_run`
