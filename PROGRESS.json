@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 4,
-  "last_updated": "2026-12-04T01:35:00+05:00",
+  "last_updated": "2026-12-04T02:20:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -86,7 +86,7 @@
       "started_at": "2026-12-04T00:10:00+05:00",
       "completed_at": null,
       "evidence_commands": [],
-      "notes": "Batch 1 verified+merged (08455b5: scaffold 120/120). Batch 2 merged: Task 3 (8fc692f/26a00c5) and Task 2 (d76184e/36587e2) — 132/132 on main (95 lib, 3 bin, 25 config, 4 crash_replay, 5 property), fmt/clippy clean. Mode A: one BEGIN IMMEDIATE tx per transfer, canonical sqlite_fallback label. Modes B/C: real engine+WAL read-only, funding only through commit_transfer_with_wal, anti-cheat proves 16 syncs/1000 frames at batch_max=64 (window=0 -> 1000 syncs). Joint review in flight. Batch 3 next: Task 4 workloads+matrix, Task 5 cold replay — parallel worktrees, single folder default otherwise."
+      "notes": "Batches 1-3 merged. Main HEAD bc4335a: 147/147 (110 lib incl. 19 bench tests, 3 bin, 25 config_env, 4 crash_replay, 5 step-2 property), fmt/clippy clean. Batch 3 was completed under an account-level 429 storm (parallel coder sessions throttled; ruling: serialize dispatches; orchestrator ran gates on the preserved partial work and merged). Task 4 workloads+matrix (10d7bd1/bc4335a): Zipfian top-5 = 80% proven over 100k selections; matrix 10k accounts x 100k transfers/cell x {16,64,128} x {A, B, C x 4 batch configs} x {uniform, zipfian} x 3 runs/cell -> RunsSummary. Task 5 cold replay (0daf114/cb262d9): 100k x 3, separate commit/replay timing, cold semantics (writer+engine dropped), disk-read proof, byte-exact SHA-256 x3 identical hashes. Joint review of Tasks 4+5 dispatched. Remaining: Task 6 full run writing committed benchmarks/results.json + REPORT.md (reference bands separated)."
     },
     {
       "step": 5,
