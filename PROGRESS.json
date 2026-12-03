@@ -3,47 +3,61 @@
   "project_name": "chronos-ledger",
   "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
-  "overall_status": "ready_for_agent",
-  "current_step": 0,
-  "last_updated": "2026-12-03T11:10:00+05:00",
-  "updated_by": "orchestrator_setup",
+  "overall_status": "in_progress",
+  "current_step": 2,
+  "last_updated": "2026-12-03T12:55:02+05:00",
+  "updated_by": "worker-chronos-ledger",
   "environment": {
-    "rustc": null,
-    "cargo": null,
-    "python": null,
-    "node": null,
-    "docker": null,
-    "playwright": null,
-    "db_mode": "pending_step_0",
-    "cache_mode": "pending_step_0"
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
+    "cargo": "cargo 1.99.1 (5f94df478 2026-08-27)",
+    "python": "Python 3.13.1",
+    "node": "v26.14.0, npm 11.19.0",
+    "docker": "not_installed_optional",
+    "playwright": "pending_step_7",
+    "db_mode": "pending_step_1",
+    "cache_mode": "pending_step_1"
   },
   "steps": [
     {
       "step": 0,
       "name": "Environment & Toolchain Verification",
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": "Verify rustc, cargo, python, node, npm, playwright, docker; apply FALLBACKS.md if missing."
+      "status": "completed",
+      "started_at": "2026-12-03T12:45:16+05:00",
+      "completed_at": "2026-12-03T12:46:44+05:00",
+      "evidence_commands": [
+        "rustc --version",
+        "cargo --version",
+        "python --version",
+        "pip --version",
+        "node --version",
+        "npm --version",
+        "git --version",
+        "docker --version",
+        "rustc -vV",
+        "rustup toolchain list"
+      ],
+      "notes": "Exit-gate toolchains pass: rustc 1.99.1, cargo 1.99.1, Python 3.13.1, pip 25.0.1, Node v26.14.0, npm 11.19.0, Git 2.56.1. Docker is not installed and is optional; FALLBACKS.md native/SQLite mode will be used. Rust host is x86_64-pc-windows-gnu."
     },
     {
       "step": 1,
       "name": "Monorepo Scaffold & Env Templates",
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": ""
+      "status": "completed",
+      "started_at": "2026-12-03T12:47:56+05:00",
+      "completed_at": "2026-12-03T12:52:47+05:00",
+      "evidence_commands": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check_env.ps1",
+        "git status --short"
+      ],
+      "notes": "Directory skeleton, .env.example, dev_up.ps1, run_all_tests.ps1, and check_env.ps1 created. check_env.ps1 exits 0 with all required tools and directories found. Docker is optional and not installed; print clean warning. No services implemented in this step."
     },
     {
       "step": 2,
       "name": "Rust Double-Entry Core & Invariant Tests",
-      "status": "pending",
-      "started_at": null,
+      "status": "in_progress",
+      "started_at": "2026-12-03T12:55:02+05:00",
       "completed_at": null,
       "evidence_commands": [],
-      "notes": ""
+      "notes": "Started Rust deterministic double-entry domain/engine implementation and required unit/property tests via coder."
     },
     {
       "step": 3,
@@ -125,6 +139,15 @@
     "mode_c_zipfian_tps": null,
     "wal_100k_replay_ms": null
   },
-  "fallbacks_used": [],
+  "fallbacks_used": [
+    {
+      "step": 2,
+      "kind": "model_health",
+      "from": "nvidia/ds-flash-256k",
+      "to": "nvidia/glm-flash-256k",
+      "reason": "coder role-chain model reported end-of-life at NVIDIA provider",
+      "timestamp": "2026-12-03T12:56:20+05:00"
+    }
+  ],
   "blockers": []
 }
