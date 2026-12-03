@@ -58,6 +58,12 @@ pub struct LedgerEngine {
     /// [`LedgerEngine::commit_transfer_with_wal`]). It keeps every commit's
     /// plan → append → commit sequence atomic with respect to other WAL
     /// commits, so a failed WAL append never mutates engine state.
+    ///
+    /// NOTE: the synchronous non-WAL path [`LedgerEngine::execute_transfer`]
+    /// does NOT acquire this lock. Concurrently mixing both APIs can write a
+    /// WAL frame while the engine commit is rejected, causing WAL/engine
+    /// divergence on replay. The HTTP API exclusively uses the WAL path, so
+    /// this limitation only affects callers who mix the two APIs.
     commit_lock: AsyncMutex<()>,
 }
 

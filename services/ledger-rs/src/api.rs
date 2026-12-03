@@ -615,11 +615,16 @@ async fn replay_verify(
     State(state): State<ApiState>,
 ) -> Result<Json<ReplayVerifyResponse>, ApiError> {
     let live_hash = compute_state_hash(&state.inner.engine.accounts());
-    let wal_seq = state.wal_seq();
 
     // Flush the writer first: frames still sitting in the in-memory
     // group-commit batch are not yet in the file the shadow replay reads.
     state.inner.wal.flush().await?;
+
+    // Capture the sequence only AFTER the flush: a commit that completes
+    // between an earlier read and the flush lands in the file (and thus in
+    // the shadow replay) but would be missing from a stale `wal_seq`, making
+    // a matching replay report an off-by-one sequence.
+    let wal_seq = state.wal_seq();
 
     // Shadow engine: fresh state seeded from the durable INITIAL account
     // snapshots (the accounts table only stores creation-time state), then
