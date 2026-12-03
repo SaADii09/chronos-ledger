@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 4,
-  "last_updated": "2026-12-04T00:10:00+05:00",
+  "last_updated": "2026-12-04T01:35:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -86,7 +86,7 @@
       "started_at": "2026-12-04T00:10:00+05:00",
       "completed_at": null,
       "evidence_commands": [],
-      "notes": "Step 4 plan approved (2-round validation) at docs/superpowers/plans/2026-12-03-step4-benchmarks.md. Task 1 (bench scaffold: PRNG/stats/schema/env) dispatched on glm-flash-1m in the single folder. Batches: 2&3 Mode A sqlite_fallback row-lock baseline vs engine single/group-commit WAL; 4&5 workloads (uniform 10k @ 16/64/128 concurrency, Zipfian 80% top-5, 100k transfers/cell, 3 runs) + 100k cold replay x3 with exact SHA-256; 6 full run writing committed benchmarks/results.json + REPORT.md."
+      "notes": "Batch 1 verified+merged (08455b5: scaffold 120/120). Batch 2 merged: Task 3 (8fc692f/26a00c5) and Task 2 (d76184e/36587e2) — 132/132 on main (95 lib, 3 bin, 25 config, 4 crash_replay, 5 property), fmt/clippy clean. Mode A: one BEGIN IMMEDIATE tx per transfer, canonical sqlite_fallback label. Modes B/C: real engine+WAL read-only, funding only through commit_transfer_with_wal, anti-cheat proves 16 syncs/1000 frames at batch_max=64 (window=0 -> 1000 syncs). Joint review in flight. Batch 3 next: Task 4 workloads+matrix, Task 5 cold replay — parallel worktrees, single folder default otherwise."
     },
     {
       "step": 5,
