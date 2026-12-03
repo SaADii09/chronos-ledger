@@ -402,8 +402,22 @@ impl WalWriter {
             .map_err(WalError::Io)?;
         let file_len = file.metadata().map_err(WalError::Io)?.len();
         if file_len > valid_bytes {
-            file.set_len(valid_bytes).map_err(WalError::Io)?;
-            file.sync_all().map_err(WalError::Io)?;
+            // Truncating the corrupt tail requires a handle opened for
+            // *writing*. On Windows `File::set_len` maps to `SetEndOfFile`,
+            // which needs `FILE_WRITE_DATA` access — an append-only handle
+            // carries only `FILE_APPEND_DATA` (and Rust's std maps
+            // `write(true).append(true)` to `FILE_APPEND_DATA` alone), so
+            // `set_len` on it fails with `PermissionDenied` (os error 5).
+            // Do the truncation through a short-lived write handle instead;
+            // the append handle above stays the writer's file for appends.
+            // On Unix this is behavior-identical (`ftruncate` never needed
+            // more than write access; appends still go through `file`).
+            let truncate = std::fs::OpenOptions::new()
+                .write(true)
+                .open(path)
+                .map_err(WalError::Io)?;
+            truncate.set_len(valid_bytes).map_err(WalError::Io)?;
+            truncate.sync_all().map_err(WalError::Io)?;
         }
         Ok(WalWriter {
             lock: AsyncMutex::new(()),
@@ -784,6 +798,64 @@ mod tests {
         assert_eq!(summary.truncate_to_offset, Some(size));
         assert_eq!(engine.account("acct-alice").unwrap().balance_minor, 900);
         assert_eq!(engine.account("acct-bob").unwrap().balance_minor, 600);
+    }
+
+    // ---- writer-open tail truncation ------------------------------------
+
+    #[tokio::test]
+    async fn wal_reopen_truncates_partial_tail() {
+        let dir = tempdir().unwrap();
+        let wal_path = dir.path().join("reopen-truncate.wal");
+
+        let p1 = frame_payload("wal-reopen-0001", "acct-alice", "acct-bob", 100);
+        let p2 = frame_payload("wal-reopen-0002", "acct-alice", "acct-bob", 200);
+        write_frames(
+            &wal_path,
+            &[
+                WalFrame::new(1, encoded_payload(&p1)),
+                WalFrame::new(2, encoded_payload(&p2)),
+            ],
+        );
+
+        // A crash mid-append leaves a partial third frame behind.
+        let p3 = frame_payload("wal-reopen-0003", "acct-alice", "acct-bob", 300);
+        let third = WalFrame::new(3, encoded_payload(&p3)).encode();
+        write_raw(&wal_path, &third[..10]);
+
+        let size = frame_size(&p1);
+        assert_eq!(
+            std::fs::metadata(&wal_path).unwrap().len(),
+            2 * size + 10,
+            "fixture must end in a partial trailing frame"
+        );
+
+        // Reopening the writer is the recovery step: the corrupt tail must be
+        // truncated to the valid prefix. This exercises the `set_len` path
+        // that an append-only handle cannot perform on Windows (os error 5).
+        let writer = WalWriter::open(&wal_path, 8, 60_000_000).unwrap();
+
+        assert_eq!(
+            std::fs::metadata(&wal_path).unwrap().len(),
+            2 * size,
+            "reopen must leave only the valid prefix"
+        );
+
+        // The reopened writer resumes at sequence 3, and its first append
+        // lands exactly at the truncation point.
+        writer.append_transfer(3, &p3).await.unwrap();
+        writer.flush().await.unwrap();
+        assert_eq!(std::fs::metadata(&wal_path).unwrap().len(), 3 * size);
+
+        // Replay recovers exactly the surviving frames.
+        let engine = seed_engine();
+        let summary = replay_wal(&wal_path, &engine).unwrap();
+        assert_eq!(summary.valid_frames, 3);
+        assert_eq!(summary.recovered_seq, 3);
+        assert_eq!(summary.truncate_to_offset, None);
+        assert_eq!(engine.account("acct-alice").unwrap().balance_minor, 400);
+        assert_eq!(engine.account("acct-bob").unwrap().balance_minor, 1_100);
+        assert_eq!(engine.account("acct-alice").unwrap().version, 3);
+        assert!(engine.invariant_ok().unwrap());
     }
 
     #[tokio::test]
