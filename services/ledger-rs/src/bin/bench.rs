@@ -72,17 +72,28 @@ struct Cli {
 
 /// A discarded warm-up pass over one mode, so page caches, allocators and
 /// lazy statics are warm before measured runs.
+///
+/// The account population MUST be the canonical [`CANONICAL_ACCOUNTS`]: the
+/// shared selectors draw over that fixed population, so seeding fewer
+/// accounts would make the selector return out-of-range indexes.
 async fn warm_up_modes(transfers: usize) -> Result<(), String> {
     let started = Instant::now();
-    ledger_rs::bench::run_mode_a(256, transfers, 2, 0, uniform_selector)
+    ledger_rs::bench::run_mode_a(CANONICAL_ACCOUNTS, transfers, 2, 0, uniform_selector)
         .await
         .map_err(|error| format!("warm-up mode A failed: {error}"))?;
-    ledger_rs::bench::run_mode_b(256, transfers, 2, 0, zipfian_selector)
+    ledger_rs::bench::run_mode_b(CANONICAL_ACCOUNTS, transfers, 2, 0, zipfian_selector)
         .await
         .map_err(|error| format!("warm-up mode B failed: {error}"))?;
-    ledger_rs::bench::run_mode_c(256, transfers, 2, 0, uniform_selector, &[(64, 100)])
-        .await
-        .map_err(|error| format!("warm-up mode C failed: {error}"))?;
+    ledger_rs::bench::run_mode_c(
+        CANONICAL_ACCOUNTS,
+        transfers,
+        2,
+        0,
+        uniform_selector,
+        &[(64, 100)],
+    )
+    .await
+    .map_err(|error| format!("warm-up mode C failed: {error}"))?;
     println!(
         "warm-up: {} transfers per mode discarded ({:.1}s)",
         transfers,
