@@ -10,10 +10,12 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
+use tokio::sync::Mutex as AsyncMutex;
 
 use crate::domain::{
-    payload_hash, Account, AccountId, LedgerError, TransferReceipt, TransferRequest,
+    payload_hash, Account, AccountId, Currency, LedgerError, TransferReceipt, TransferRequest,
 };
+use crate::wal::{WalFramePayload, WalWriter};
 
 /// Minimum accepted idempotency key length (characters).
 pub const IDEMPOTENCY_KEY_MIN_CHARS: usize = 8;
@@ -36,10 +38,27 @@ struct EngineState {
     sequence: u64,
 }
 
+/// A validated, not-yet-committed transfer: the balances and versions the
+/// commit will write, the sequence it will claim, and the receipt it will
+/// return. Planned under the state lock, held while the WAL frame is
+/// appended, and applied only once the append has succeeded.
+#[derive(Debug)]
+struct PlannedCommit {
+    sequence: u64,
+    debit_after: Account,
+    credit_after: Account,
+    transfer_id: String,
+}
+
 /// Thread-safe, deterministic double-entry ledger engine.
 #[derive(Debug, Default)]
 pub struct LedgerEngine {
     state: Mutex<EngineState>,
+    /// Dedicated async lock serializing WAL-backed commits (see
+    /// [`LedgerEngine::commit_transfer_with_wal`]). It keeps every commit's
+    /// plan → append → commit sequence atomic with respect to other WAL
+    /// commits, so a failed WAL append never mutates engine state.
+    commit_lock: AsyncMutex<()>,
 }
 
 impl LedgerEngine {
@@ -159,6 +178,271 @@ impl LedgerEngine {
         let receipt = TransferReceipt {
             transfer_id,
             sequence,
+            idempotent_replay: false,
+        };
+        state.idempotency.insert(
+            idempotency_key.to_string(),
+            IdempotencyRecord {
+                payload_hash: payload,
+                receipt: receipt.clone(),
+            },
+        );
+        Ok(receipt)
+    }
+
+    /// Applies one WAL frame during crash replay.
+    ///
+    /// Replay semantics (deliberately narrower than
+    /// [`LedgerEngine::execute_transfer`]):
+    /// - The frame must carry exactly the next sequence
+    ///   (`seq == state.sequence + 1`); gaps or reordered sequences are
+    ///   rejected as malformed records.
+    /// - Normal idempotency replay checks do not run: the frame applies
+    ///   directly. A key that is already recorded means the log contains a
+    ///   duplicate record, rejected as a conflict.
+    /// - Both legs apply atomically under the state lock, versions
+    ///   increment, and the idempotency record is stored so later normal
+    ///   transfers reusing the key resolve to this receipt.
+    pub fn apply_for_replay(
+        &self,
+        seq: u64,
+        idempotency_key: &str,
+        debit_account_id: &str,
+        credit_account_id: &str,
+        amount_minor: i64,
+        currency: Currency,
+    ) -> Result<TransferReceipt, LedgerError> {
+        let key_chars = idempotency_key.chars().count();
+        if !(IDEMPOTENCY_KEY_MIN_CHARS..=IDEMPOTENCY_KEY_MAX_CHARS).contains(&key_chars) {
+            return Err(LedgerError::InvalidAmount);
+        }
+        if amount_minor <= 0 {
+            return Err(LedgerError::InvalidAmount);
+        }
+        if debit_account_id == credit_account_id {
+            return Err(LedgerError::SelfTransfer);
+        }
+
+        let mut state = self.lock();
+        if seq != state.sequence + 1 {
+            return Err(LedgerError::InvalidAmount);
+        }
+        if state.idempotency.contains_key(idempotency_key) {
+            return Err(LedgerError::IdempotencyConflict);
+        }
+
+        let request = TransferRequest {
+            debit_account_id: debit_account_id.to_string(),
+            credit_account_id: credit_account_id.to_string(),
+            amount_minor,
+            currency,
+        };
+        let payload = payload_hash(&request);
+
+        let debit = state
+            .accounts
+            .get(debit_account_id)
+            .ok_or_else(|| LedgerError::UnknownAccount(debit_account_id.to_string()))?;
+        let credit = state
+            .accounts
+            .get(credit_account_id)
+            .ok_or_else(|| LedgerError::UnknownAccount(credit_account_id.to_string()))?;
+        if debit.currency != currency || credit.currency != currency {
+            return Err(LedgerError::CurrencyMismatch);
+        }
+        if !debit.kind.allows_overdraft() && debit.balance_minor < amount_minor {
+            return Err(LedgerError::InsufficientFunds);
+        }
+        let debit_balance = debit
+            .balance_minor
+            .checked_sub(amount_minor)
+            .ok_or(LedgerError::InsufficientFunds)?;
+        let credit_balance = credit
+            .balance_minor
+            .checked_add(amount_minor)
+            .ok_or(LedgerError::InvalidAmount)?;
+
+        // Commit: sequence, both legs, versions, idempotency record — all
+        // under the same lock acquisition.
+        state.sequence = seq;
+        let debit = state
+            .accounts
+            .get_mut(debit_account_id)
+            .expect("debit account existence checked above");
+        debit.balance_minor = debit_balance;
+        debit.version += 1;
+        let credit = state
+            .accounts
+            .get_mut(credit_account_id)
+            .expect("credit account existence checked above");
+        credit.balance_minor = credit_balance;
+        credit.version += 1;
+
+        let receipt = TransferReceipt {
+            transfer_id: transfer_id_hex(idempotency_key, &payload, seq),
+            sequence: seq,
+            idempotent_replay: false,
+        };
+        state.idempotency.insert(
+            idempotency_key.to_string(),
+            IdempotencyRecord {
+                payload_hash: payload,
+                receipt: receipt.clone(),
+            },
+        );
+        Ok(receipt)
+    }
+
+    /// Commits a transfer durably: the WAL frame is appended (buffered into
+    /// the writer's group-commit batch) BEFORE the in-memory state changes,
+    /// so a crash between the two leaves the transfer recoverable by replay,
+    /// and a failed append leaves the engine untouched.
+    ///
+    /// All WAL-backed commits serialize through a dedicated async lock, so
+    /// validate → plan → append → commit runs as one critical section per
+    /// commit. The engine's synchronous state mutex is only ever taken
+    /// briefly — never across the WAL append — which keeps this future
+    /// `Send` for async callers and the state lock uncontended during I/O.
+    ///
+    /// Idempotency mirrors [`LedgerEngine::execute_transfer`]: the same key
+    /// with the same payload (metadata excluded, mirroring
+    /// [`crate::domain::payload_hash`]) returns the original receipt flagged
+    /// as a replay; the same key with a different payload is
+    /// [`LedgerError::IdempotencyConflict`]. Replays return before any WAL
+    /// append, so no duplicate frame is ever written.
+    ///
+    /// Error mapping notes: `LedgerError` has no I/O variant, so a WAL
+    /// append failure reuses the malformed-request class (`InvalidAmount`),
+    /// the same convention `domain.rs` documents for missing dedicated
+    /// variants; the sequence-freshness guard below reuses the conflict
+    /// class (`IdempotencyConflict`).
+    #[allow(clippy::too_many_arguments)]
+    pub async fn commit_transfer_with_wal(
+        &self,
+        idempotency_key: &str,
+        debit_account_id: &str,
+        credit_account_id: &str,
+        amount_minor: i64,
+        currency: Currency,
+        metadata: Option<serde_json::Value>,
+        writer: &WalWriter,
+    ) -> Result<TransferReceipt, LedgerError> {
+        // Stateless request validation first (no lock required).
+        let key_chars = idempotency_key.chars().count();
+        if !(IDEMPOTENCY_KEY_MIN_CHARS..=IDEMPOTENCY_KEY_MAX_CHARS).contains(&key_chars) {
+            return Err(LedgerError::InvalidAmount);
+        }
+        if amount_minor <= 0 {
+            return Err(LedgerError::InvalidAmount);
+        }
+        if debit_account_id == credit_account_id {
+            return Err(LedgerError::SelfTransfer);
+        }
+
+        // Dedicated async lock: one commit's plan/append/commit sequence at
+        // a time.
+        let _commit_guard = self.commit_lock.lock().await;
+
+        let request = TransferRequest {
+            debit_account_id: debit_account_id.to_string(),
+            credit_account_id: credit_account_id.to_string(),
+            amount_minor,
+            currency,
+        };
+        let payload = payload_hash(&request);
+
+        // Phase 1 — validate and plan under the state lock, then release it
+        // before the WAL append so the state mutex is never held across an
+        // await point.
+        let plan = {
+            let state = self.lock();
+
+            // Idempotency: replay returns the original receipt (no new WAL
+            // frame), a payload collision under the same key is a conflict.
+            if let Some(record) = state.idempotency.get(idempotency_key) {
+                if record.payload_hash == payload {
+                    let mut receipt = record.receipt.clone();
+                    receipt.idempotent_replay = true;
+                    return Ok(receipt);
+                }
+                return Err(LedgerError::IdempotencyConflict);
+            }
+
+            let debit = state
+                .accounts
+                .get(debit_account_id)
+                .ok_or_else(|| LedgerError::UnknownAccount(debit_account_id.to_string()))?;
+            let credit = state
+                .accounts
+                .get(credit_account_id)
+                .ok_or_else(|| LedgerError::UnknownAccount(credit_account_id.to_string()))?;
+            if debit.currency != currency || credit.currency != currency {
+                return Err(LedgerError::CurrencyMismatch);
+            }
+            if !debit.kind.allows_overdraft() && debit.balance_minor < amount_minor {
+                return Err(LedgerError::InsufficientFunds);
+            }
+            let debit_balance = debit
+                .balance_minor
+                .checked_sub(amount_minor)
+                .ok_or(LedgerError::InsufficientFunds)?;
+            let credit_balance = credit
+                .balance_minor
+                .checked_add(amount_minor)
+                .ok_or(LedgerError::InvalidAmount)?;
+
+            PlannedCommit {
+                sequence: state.sequence + 1,
+                debit_after: Account {
+                    balance_minor: debit_balance,
+                    version: debit.version + 1,
+                    ..debit.clone()
+                },
+                credit_after: Account {
+                    balance_minor: credit_balance,
+                    version: credit.version + 1,
+                    ..credit.clone()
+                },
+                transfer_id: transfer_id_hex(idempotency_key, &payload, state.sequence + 1),
+            }
+        };
+
+        // Phase 2 — append the WAL frame BEFORE committing in-memory state.
+        // On failure the plan is dropped and no engine state changes.
+        let frame = WalFramePayload {
+            idempotency_key: idempotency_key.to_string(),
+            debit_account_id: debit_account_id.to_string(),
+            credit_account_id: credit_account_id.to_string(),
+            amount_minor,
+            currency,
+            metadata,
+        };
+        writer
+            .append_transfer(plan.sequence, &frame)
+            .await
+            .map_err(|_| LedgerError::InvalidAmount)?;
+
+        // Phase 3 — commit the planned mutation under the state lock. The
+        // sequence guard detects a concurrent synchronous transfer (the only
+        // mutation path that bypasses the commit lock): if it moved the
+        // state between planning and commit, the planned balances are stale
+        // and the commit is refused instead of clobbering the newer state.
+        let mut state = self.lock();
+        if state.sequence != plan.sequence - 1 {
+            return Err(LedgerError::IdempotencyConflict);
+        }
+        state.sequence = plan.sequence;
+        *state
+            .accounts
+            .get_mut(debit_account_id)
+            .expect("debit account existence checked in phase 1") = plan.debit_after;
+        *state
+            .accounts
+            .get_mut(credit_account_id)
+            .expect("credit account existence checked in phase 1") = plan.credit_after;
+        let receipt = TransferReceipt {
+            transfer_id: plan.transfer_id,
+            sequence: plan.sequence,
             idempotent_replay: false,
         };
         state.idempotency.insert(
