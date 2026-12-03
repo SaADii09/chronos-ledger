@@ -21,6 +21,7 @@ pub mod prng;
 pub mod replay_bench;
 pub mod schema;
 pub mod stats;
+pub mod workloads;
 
 pub use mode_a::{run_mode_a, ModeAResult};
 pub use mode_bc::{run_mode_b, run_mode_c, ModeBCResult};
@@ -28,6 +29,7 @@ pub use prng::*;
 pub use replay_bench::run_replay_benchmark;
 pub use schema::*;
 pub use stats::*;
+pub use workloads::{run_matrix, uniform_selector, zipfian_selector};
 
 /// Selects the `(debit, credit)` account **index** pair for one transfer.
 ///
