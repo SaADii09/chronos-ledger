@@ -10,9 +10,9 @@ const configPath = join(repoRoot, "opencode.json");
 const defaultModel = "nvidia/step-256k";
 const primaryModels = {
   planner: "nvidia/ultra-256k",
-  coder: "nvidia/ds-flash-256k",
+  coder: "nvidia/glm-flash-256k",
   sweeper: "nvidia/laguna-256k",
-  "fast-worker": "nvidia/lightning-256k",
+  "fast-worker": "nvidia/glm-flash-256k",
   "vision-qa": "nvidia/vl-super-128k",
 };
 
@@ -23,10 +23,9 @@ const roleChains = {
     "nvidia/glm-flash-1m",
   ],
   coder: [
-    "nvidia/ds-flash-256k",
     "nvidia/glm-flash-256k",
-    "nvidia/minimax-256k",
     "nvidia/step-1m",
+    "nvidia/laguna-256k",
   ],
   sweeper: [
     "nvidia/laguna-256k",
@@ -34,15 +33,14 @@ const roleChains = {
     "nvidia/step-1m",
   ],
   "fast-worker": [
-    "nvidia/lightning-256k",
-    "nvidia/glm-flash-128k",
+    "nvidia/glm-flash-256k",
     "nvidia/laguna-256k",
-    "nvidia/minimax-256k",
+    "nvidia/step-256k",
   ],
   "vision-qa": [
     "nvidia/vl-super-128k",
     "nvidia/step-256k",
-    "nvidia/minimax-256k",
+    "nvidia/laguna-256k",
   ],
 };
 

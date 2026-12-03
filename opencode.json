@@ -125,13 +125,13 @@
       "model": "nvidia/ultra-256k"
     },
     "coder": {
-      "model": "nvidia/ds-flash-256k"
+      "model": "nvidia/glm-flash-256k"
     },
     "sweeper": {
       "model": "nvidia/laguna-256k"
     },
     "fast-worker": {
-      "model": "nvidia/lightning-256k"
+      "model": "nvidia/glm-flash-256k"
     },
     "vision-qa": {
       "model": "nvidia/vl-super-128k"
