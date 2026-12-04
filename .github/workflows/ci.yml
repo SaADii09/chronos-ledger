@@ -12,7 +12,7 @@ env:
 jobs:
   rust:
     name: Rust (ledger-rs)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: services/ledger-rs
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/ledger-rs -> target
       - name: Check formatting
         run: cargo fmt --check
       - name: Clippy (all targets, deny warnings)
@@ -29,7 +31,7 @@ jobs:
 
   python:
     name: Python (forensics-py)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: services/forensics-py
@@ -49,7 +51,7 @@ jobs:
 
   web:
     name: Web (Next.js)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/web
@@ -71,7 +73,7 @@ jobs:
 
   e2e:
     name: Playwright E2E
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [rust, python, web]
     steps:
       - uses: actions/checkout@v4
@@ -133,12 +135,14 @@ jobs:
 
   benchmarks-smoke:
     name: Benchmarks (smoke)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [rust]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: services/ledger-rs -> target
       - name: Build release bench binary
         run: cargo build --release --bin bench --manifest-path services/ledger-rs/Cargo.toml
       - name: Run smoke benchmark (small)
