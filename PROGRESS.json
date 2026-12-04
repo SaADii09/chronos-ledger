@@ -4,8 +4,8 @@
   "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
-  "current_step": 4,
-  "last_updated": "2026-12-04T01:15:00+05:00",
+  "current_step": 6,
+  "last_updated": "2026-12-04T10:04:33+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -97,11 +97,15 @@
     {
       "step": 5,
       "name": "Python FastAPI Anomaly Forensics & Pytest",
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": ""
+      "status": "completed",
+      "started_at": "2026-12-04T07:17:29+05:00",
+      "completed_at": "2026-12-04T10:04:33+05:00",
+      "evidence_commands": [
+        ".venv\\Scripts\\python -m pytest -q (services/forensics-py)",
+        "services/forensics-py live smoke: FORENSICS_PORT=8055 python -m app + real HTTP GET /health and POST /analyze/sample?n_transfers=200 (200 OK, flagged=5)",
+        "git log --oneline (6 task commits dd2ffcc plan, 8b090ac, c9e98d5, e7b719b, e7a3b28, edc80be, 66d37fe) + git push origin main"
+      ],
+      "notes": "STEP 5 COMPLETE — all 6 tasks merged, orchestrator-gate-verified on main, and reviewed. Plan validated twice (approve) with 7 exact detector contracts. Commits: plan dd2ffcc; Task 1 skeleton 8b090ac (36/36); Task 2 detectors c9e98d5 (108/108, cross-process identical serialized SHA-256 proves determinism); Task 3 scorer e7b719b (137/137 + 7 honest sklearn skips; planted shapes 0.42-0.99 vs 0.25 clean baseline; clipping bug self-caught and fixed); Task 4 endpoints e7a3b28 (171/171 + 7 skips; sample stream fires all four rules deterministically, flagged=5 at n=200 and n=5000); Task 5 acceptance edc80be (189/191 total + 7 skips; MEASURED clean-baseline false positives = 0 alerts per 1,000 clean transfers, zero medium/high and zero low, inside the <=5-low bound); Task 6 runtime 66d37fe (191 passed / 7 skipped total; uvicorn __main__ entry, Dockerfile honoring PORT for HF Spaces 7860/Render, README, venv-resolved pinned requirements). Orchestrator live smoke verified personally: /health 200 -> {\"status\":\"ok\",\"detector\":\"deterministic_fallback_plus_rules\",\"seed\":42} (honest: scikit-learn absent per FALLBACKS.md), POST /analyze/sample?n_transfers=200 200 OK with summary total=200 flagged=5 by_rule velocity_burst:1 structuring:2 round_amount:1 ping_pong:1 and alert payloads. One model-health rotation (glm-flash-256k -> vl-super-128k after account-level HTTP 429 on the Task 5 dispatch). Worktrees none (single-folder-first kept). Detector contract notes recorded in .superpowers/sdd ledger: structuring band floor 950_000 minor (plan literals 10_000_00=1,000,000 / 500_00=50,000 / 1_000_00=100,000), alerts anchor on first transfer_id per account/account-day/pair, clean baselines avoid 100_000-minor multiples."
     },
     {
       "step": 6,
@@ -158,9 +162,11 @@
       "hash_verified": true
     },
     "python_pytest": {
-      "status": "not_run",
-      "passed": 0,
-      "failed": 0
+      "status": "passed",
+      "passed": 191,
+      "failed": 0,
+      "skipped": 7,
+      "skip_reason": "scikit-learn ML-path tests skipped honestly by design (no wheel on this host; FALLBACKS.md deterministic_fallback_plus_rules is the active detector)"
     },
     "web_build_and_lint": {
       "status": "not_run"
@@ -220,6 +226,14 @@
       "to": "nvidia/glm-flash-256k",
       "reason": "Task 5 replay-bench coder hit HTTP 429 mid-work (likely contention with the parallel Task 4 coder on the same NVIDIA account); rotated to the next coder-chain model and re-dispatched with the assess-partial-work protocol",
       "timestamp": "2026-12-04T01:55:00+05:00"
+    },
+    {
+      "step": 5,
+      "kind": "model_health",
+      "from": "nvidia/glm-flash-256k",
+      "to": "nvidia/vl-super-128k",
+      "reason": "Task 5 acceptance-suite dispatch died immediately with provider HTTP 429 (account-level, no work performed); rotated coder chain via switch-model.mjs next coder and re-dispatched the identical binding prompt; rotation committed as e69f630 and recorded in the SDD ledger",
+      "timestamp": "2026-12-04T09:30:00+05:00"
     }
   ],
   "blockers": [
