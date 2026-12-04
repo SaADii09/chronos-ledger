@@ -1,0 +1,18 @@
+# ChronosLedger Python Anomaly Forensics service — runtime dependencies.
+# Python 3.13. Installed into services/forensics-py/.venv (gitignored).
+#
+# NOTE: scikit-learn is intentionally NOT listed here. It is optional and
+# attempted at runtime per FALLBACKS.md ("Python scikit-learn wheel build
+# fails on Python 3.13+"): the scorer uses scikit-learn
+# IsolationForest(random_state=42) when a wheel imports, otherwise the
+# deterministic numpy/scipy z-score + MAD + robust-PCA/IQR fallback, and
+# reports which detector is actually active. To force-install it manually:
+#   .venv\Scripts\python -m pip install scikit-learn
+
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.7,<3.0
+numpy>=2.0,<3.0
+scipy>=1.13,<2.0
+pytest>=8.0,<9.0
+httpx>=0.27,<1.0
