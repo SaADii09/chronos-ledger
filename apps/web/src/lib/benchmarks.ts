@@ -89,7 +89,7 @@ export interface BenchFail {
 
 export type BenchResult = BenchOk | BenchFail;
 
-export function loadBenchmarks(): BenchResult {
+export async function loadBenchmarks(): Promise<BenchResult> {
   let raw: string;
   try {
     raw = fs.readFileSync(RESULTS_PATH, "utf8");
