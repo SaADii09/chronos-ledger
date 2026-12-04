@@ -72,8 +72,22 @@ def _wait_for_health(proc: subprocess.Popen, port: int, timeout: float) -> str:
         except Exception as exc:  # connection refused while the server starts
             last_error = exc
         time.sleep(POLL_INTERVAL)
-    out, _ = proc.communicate()
-    detail = (out or "").decode("utf-8", "replace")[-2000:]
+    # DEADLINE EXPIRED AND THE CHILD IS STILL RUNNING. `communicate()` waits for
+    # the child to exit, so calling it here blocks pytest forever (measured: a
+    # GitHub Actions runner where uvicorn's startup exceeded STARTUP_TIMEOUT hung
+    # the whole job for 30+ minutes and had to be cancelled). Terminate the
+    # child FIRST (bounded), then collect its output for the error message.
+    proc.terminate()
+    try:
+        out, _ = proc.communicate(timeout=5.0)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        out, _ = proc.communicate(timeout=5.0)
+    # `text=True` makes communicate() return str; stay correct under both modes.
+    detail = out or ""
+    if isinstance(detail, bytes):
+        detail = detail.decode("utf-8", "replace")
+    detail = detail[-2000:]
     raise RuntimeError(
         f"uvicorn did not answer /health on port {port} within {timeout}s "
         f"(last error: {last_error})\nserver output:\n{detail}"

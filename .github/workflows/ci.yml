@@ -12,7 +12,11 @@ env:
 jobs:
   rust:
     name: Rust (ledger-rs)
-    runs-on: ubuntu-24.04
+    # Deliberately ubuntu-latest: only the e2e job is image-pinned (below).
+    # This job, python, web and benchmarks-smoke were all proven green on
+    # ubuntu-latest, so pinning them buys nothing and risks drift.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: services/ledger-rs
@@ -31,7 +35,8 @@ jobs:
 
   python:
     name: Python (forensics-py)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: services/forensics-py
@@ -51,7 +56,8 @@ jobs:
 
   web:
     name: Web (Next.js)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
@@ -73,7 +79,13 @@ jobs:
 
   e2e:
     name: Playwright E2E
+    # PINNED ON PURPOSE: this is the only job that needs it. GitHub's
+    # ubuntu-latest image moved to 26.04, and @playwright/test 1.53.1 has no
+    # chromium build for ubuntu26.04-x64 ("Error: Playwright does not support
+    # chromium on ubuntu26.04-x64", proven from CI run 47319545428). 24.04 is a
+    # supported image for that chromium build.
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: [rust, python, web]
     steps:
       - uses: actions/checkout@v4
@@ -135,7 +147,8 @@ jobs:
 
   benchmarks-smoke:
     name: Benchmarks (smoke)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [rust]
     steps:
       - uses: actions/checkout@v4
