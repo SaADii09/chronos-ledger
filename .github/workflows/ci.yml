@@ -116,7 +116,7 @@ jobs:
           CHRONOS_DB_MODE: auto
           NEXT_PUBLIC_LEDGER_URL: http://127.0.0.1:8180
           NEXT_PUBLIC_FORENSICS_URL: http://127.0.0.1:8181
-        run: npx playwright test tests/e2e/chronos.spec.ts --reporter=list
+        run: npx playwright test tests/e2e/ --reporter=list
         working-directory: apps/web
       - name: Upload Playwright report
         if: always()
