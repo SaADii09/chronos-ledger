@@ -31,6 +31,13 @@ $webPort = $env:WEB_PORT
 if (-not $webPort) { $webPort = 3180 }
 $walPath = $env:CHRONOS_WAL_PATH
 if (-not $walPath) { $walPath = 'data/chronos-e2e.wal' }
+# Resolve the WAL path to an ABSOLUTE path against the repo root. It arrives as
+# a relative value from Playwright's webServer env, and the ledger's cwd is this
+# script's cwd (apps/web when Playwright runs it) — a relative path would put
+# the isolated WAL in the wrong directory and the teardown would miss it.
+if (-not [System.IO.Path]::IsPathRooted($walPath)) {
+  $walPath = Join-Path $repoRoot $walPath
+}
 $dbMode = $env:CHRONOS_DB_MODE
 if (-not $dbMode) { $dbMode = 'auto' }
 
@@ -57,7 +64,7 @@ Write-Host "=== e2e_stack_up: ledger=$ledgerPort forensics=$forensicsPort web=$w
 $ledgerBin = Join-Path $ledgerDir 'target/release/ledger-rs.exe'
 if (Test-Path $ledgerBin -PathType Leaf) {
   Write-Host "Starting ledger binary: $ledgerBin --port $ledgerPort" -ForegroundColor Gray
-  $ledgerProc = Start-Process -FilePath $ledgerBin -ArgumentList @('--port', $ledgerPort) -PassThru `
+  $ledgerProc = Start-Process -FilePath $ledgerBin -ArgumentList @('--port', $ledgerPort) -WorkingDirectory $repoRoot -PassThru `
     -RedirectStandardOutput (Join-Path $dataDir 'e2e-ledger.out.log') `
     -RedirectStandardError (Join-Path $dataDir 'e2e-ledger.err.log')
 } else {

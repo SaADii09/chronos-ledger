@@ -91,9 +91,15 @@ foreach ($port in $ports) {
   }
 }
 
-# 3. Remove the isolated WAL and the PID file.
+# 3. Remove the isolated E2E state: the WAL plus the sqlite files derived from it
+#    (the sqlite fallback DB path is the WAL path + ".db"/".db-wal"/".db-shm").
+#    Leaving the .db behind would let the NEXT run inherit accounts from THIS run,
+#    breaking the fresh-state determinism the suite depends on.
 $filesToRemove = @(
   (Join-Path $dataDir 'chronos-e2e.wal'),
+  (Join-Path $dataDir 'chronos-e2e.wal.db'),
+  (Join-Path $dataDir 'chronos-e2e.wal.db-wal'),
+  (Join-Path $dataDir 'chronos-e2e.wal.db-shm'),
   (Join-Path $dataDir 'e2e-pids.json')
 )
 foreach ($file in $filesToRemove) {
