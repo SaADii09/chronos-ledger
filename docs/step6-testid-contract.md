@@ -18,7 +18,7 @@ against the plan's proposed list. Two rules were applied:
 `health-status-ledger`, `health-status-forensics`, `health-retry`,
 `chaos-result-duplicate`, `chaos-result-conflict`, `chaos-result-self`,
 `chaos-result-funds` — were subsequently IMPLEMENTED as orchestrator glue
-(commit `TBD-TESTID-COMMIT`) after the Step 6 end-to-end verification found
+(commit `aebee30`) after the Step 6 end-to-end verification found
 them missing. They now exist in code and appear in the pinned contract below;
 Step 7's mandated assertions (duplicate replay, 409 conflict, cold-start
 banner transitions) depend on them.)
