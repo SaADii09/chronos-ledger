@@ -131,15 +131,19 @@ Steps:
    Vercel deploy must include the file in tracing (`outputFileTracingIncludes`) or provide
    it at a deploy path.
 6. `src/hooks/useBackendHealth.ts`: client hook polling both `/health` endpoints
-   concurrently. **Exact parameters (pinned):** initial delay 1s, exponential backoff ×2
-   (1, 2, 4, 8, 16s), max 12 attempts (~68s total), 5s per-request timeout, ±200ms
-   deterministic-ish jitter, then the backend is marked `offline` and polling STOPS
-   (no infinite loop; the user clicks Retry). Polling only runs in the browser
+   concurrently. **Exact parameters (pinned, validator-corrected):** initial delay 1s,
+   exponential backoff ×2 capped at 16s (delays: 1, 2, 4, 8, 16, 16s), **max 6 attempts
+   ≈ 47s total elapsed**, 5s per-request timeout, ±200ms jitter, then the backend is
+   marked `offline` and polling STOPS (no infinite loop; the user clicks Retry). The
+   47s budget is derived from FALLBACKS.md line 14 ("automatic switch to offline/demo
+   snapshot replay if backend sleeps >45s"): attempts 1-5 cover 31s (a 30-50s cold start
+   usually wakes inside this window), attempt 6 crosses 45s+2s of margin, and the switch
+   to offline happens immediately after it. Polling only runs in the browser
    (`typeof window !== "undefined"` guard).
-7. `src/components/HealthBanner.tsx` (`"use client"`): shows
-   `Warming up free-tier service…` with a live per-backend status row
-   (`checking` / `online` / `offline` + attempt counter) while any backend is not yet
-   confirmed online; when both are online it collapses to a compact status strip; when a
+7. `src/components/HealthBanner.tsx` (`"use client"`): headline exactly
+   `Warming up free-tier Rust/Python engine (~30s)…` (the wording FALLBACKS.md line 14
+   mandates), with a live per-backend status row (`checking` / `online` / `offline` +
+   attempt counter); when both are online it collapses to a compact status strip; when a
    backend exhausts attempts it shows `OFFLINE` and an explicit Retry button. It must never
    display a healthy state that was not observed.
 8. `src/app/page.tsx` initial shell + `layout.tsx` metadata (title "ChronosLedger Console").
