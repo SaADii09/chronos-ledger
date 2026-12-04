@@ -16,8 +16,14 @@ const config: PlaywrightTestConfig = {
     navigationTimeout: 30_000,
   },
   webServer: {
+    // Playwright owns the stack lifecycle on BOTH platforms: one owner means no
+    // double-start. Windows runs the PowerShell pair; Linux/macOS (GitHub
+    // Actions runners) run the POSIX pair, which mirrors it exactly (isolated
+    // WAL, PID recording, health gating, foreground next dev, safe teardown).
     command:
-      'powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/e2e_stack_up.ps1',
+      process.platform === 'win32'
+        ? 'powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/e2e_stack_up.ps1'
+        : 'bash ../../scripts/e2e_stack_up.sh',
     url: 'http://127.0.0.1:3180',
     reuseExistingServer: false,
     timeout: 180_000,
