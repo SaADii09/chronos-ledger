@@ -16,7 +16,10 @@ import { test, expect } from '@playwright/test';
 // ---------------------------------------------------------------------------
 
 const HEX64 = /[0-9a-f]{64}/;
-const TRANSFER_ID_JSON = /"transfer_id":"([0-9a-f]{64})"/;
+// TransferForm renders `JSON.stringify(data, null, 2)` (pretty: a space after
+// the colon) while ChaosTrigger renders `JSON.stringify(data)` (compact), so
+// the shared helper must match both.
+const TRANSFER_ID_JSON = /"transfer_id":\s*"([0-9a-f]{64})"/;
 
 type Page = import('@playwright/test').Page;
 
@@ -108,11 +111,17 @@ test('create accounts, transfer, balances update, invariant preserved', async ({
   await transferForm.getByRole('button', { name: 'Submit transfer' }).click();
 
   // The receipt <pre> renders INSIDE the transfer form (correction C3).
+  // The receipt <pre> renders only after the POST resolves — wait for it with
+  // an auto-retrying expect, then read the text once (this file's pinned rule:
+  // synchronization is exclusively Playwright auto-retrying expect).
+  await expect(transferForm).toContainText(TRANSFER_ID_JSON, {
+    timeout: 30_000,
+  });
   const receiptText = await transferForm.textContent();
   const receiptIds = transferIds(receiptText ?? '');
   expect(receiptIds.length).toBe(1);
   expect(receiptIds[0]).toMatch(HEX64);
-  expect(receiptText).toContain('"idempotent_replay":false');
+  expect(receiptText).toMatch(/"idempotent_replay":\s*false/);
 
   // Balances render via balance_minor.toLocaleString() — comma form (V3).
   const accountTable = page.getByTestId('account-table');
@@ -142,11 +151,12 @@ test('duplicate idempotency key replays; conflicting payload surfaces 409', asyn
   // SAME transfer_id; the replay is flagged idempotent_replay:true.
   const dup = page.getByTestId('chaos-result-duplicate');
   await expect(dup).toHaveAttribute('data-status-code', '200', { timeout: 30_000 });
+  await expect(dup).toContainText(TRANSFER_ID_JSON, { timeout: 30_000 });
   const dupText = (await dup.textContent()) ?? '';
   const dupIds = transferIds(dupText);
   expect(dupIds.length).toBeGreaterThanOrEqual(2);
   expect(new Set(dupIds).size).toBe(1); // replay returns the SAME transfer_id
-  expect(dupText).toContain('"idempotent_replay":true');
+  expect(dupText).toMatch(/"idempotent_replay":\s*true/);
 
   // (b) same key, different payload → 409 IdempotencyConflict.
   const conflict = page.getByTestId('chaos-result-conflict');

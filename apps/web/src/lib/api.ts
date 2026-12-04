@@ -81,7 +81,7 @@ async function fetchJson<T>(
 
   let data: T;
   try {
-    data = (await response.json()) as T;
+    data = JSON.parse(bodyText) as T;
   } catch (err) {
     return error(
       response.status,

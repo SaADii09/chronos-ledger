@@ -30,6 +30,9 @@ blob-report/
 *.sqlite3
 data/*.wal
 data/*.log
+# E2E stack runtime scratch: the PID map the teardown reads (plus any other
+# JSON the stack scripts drop in data/). Never tracked — regenerated per run.
+data/*.json
 
 # Environment & secrets
 .env

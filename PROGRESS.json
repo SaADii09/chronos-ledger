@@ -5,7 +5,7 @@
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
   "current_step": 7,
-  "last_updated": "2026-12-04T13:05:00+05:00",
+  "last_updated": "2026-12-04T23:55:16+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -13,7 +13,7 @@
     "python": "Python 3.13.1",
     "node": "v26.14.0, npm 11.19.0",
     "docker": "not_installed_optional",
-    "playwright": "pending_step_7",
+    "playwright": "@playwright/test 1.53.1, chromium build 1179 (138.0.7204.23) - installed manually and verified launching; 12/12 E2E green locally",
     "db_mode": "pending_step_1",
     "cache_mode": "pending_step_1"
   },
@@ -125,11 +125,18 @@
     {
       "step": 7,
       "name": "Full Self-Test Suite & Playwright E2E",
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": ""
+      "status": "completed",
+      "started_at": "2026-12-04T21:12:00+05:00",
+      "completed_at": "2026-12-04T23:55:16+05:00",
+      "evidence_commands": [
+        "cd apps/web && npx tsc --noEmit",
+        "cd apps/web && npm run lint",
+        "cd apps/web && npm run build",
+        "cd apps/web && npx playwright test tests/e2e/ --reporter=list",
+        "netstat -ano | grep -E \":(8180|8181|3180)\\s\" | grep LISTENING",
+        "ls -l docs/screenshots/*.png"
+      ],
+      "notes": "Live-stack Playwright E2E: 12 passed / 0 failed in 20.5s (3 functional in tests/e2e/chronos.spec.ts + 9 screenshot captures in tests/e2e/screenshots.spec.ts) against BOTH REAL backends on the isolated ports ledger 8180 / forensics 8181 / web 3180 (never port 3000). Nine real fullPage:true PNGs committed under docs/screenshots/ (01-home, 02-coldstart, 03-ledger, 04-transfer, 05-chaos, 06-replay, 07-benchmarks, 08-forensics, 09-forensics-offline) at 272,047-347,085 bytes each (2.7 MB total) - none fabricated. Zero orphan listeners after teardown. Gates: tsc clean, lint 0 errors / 0 warnings, build exit 0. FOUR REAL DEFECTS were root-caused and fixed to reach green: (1) apps/web/src/lib/api.ts fetchJson read the Response body TWICE (text() then json() -> body-already-read), so every browser API call failed against HTTP 200 - fixed to parse bodyText once; (2) e2e_stack_up.ps1/.sh served next dev, which never hydrates because Next 16.5.0 blocks /_next/hmr as cross-origin from 127.0.0.1 - switched to next build + next start -p 3180 with an explicit build-failure exit guard so no false green; (3) HealthBanner.tsx bothOnline branch omitted data-state on health-status-ledger/forensics, violating the pinned docs/step6-testid-contract.md - both spans now carry data-state=online; (4) chronos.spec.ts test 2 read the receipt textContent() one-shot (race before the async render) and its regex assumed compact JSON while TransferForm.tsx:69 pretty-prints with JSON.stringify(data, null, 2) and ChaosTrigger.tsx:67 is compact - added the auto-retrying wait and made the shared regex whitespace-tolerant. One spec expectation was also corrected to the measured truth: aborting **/health drives the hook to data-state=offline immediately (checking is only the sub-millisecond pre-response render and is not assertable). Playwright 1.53.1 needed chromium build 1179; the harness repeatedly reaped the install mid-extraction, so the browser was installed manually (exact zip the CI runner fetches + the INSTALLATION_COMPLETE marker) and verified launching as Chromium 138.0.7204.23."
     },
     {
       "step": 8,

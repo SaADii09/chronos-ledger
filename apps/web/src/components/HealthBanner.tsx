@@ -20,11 +20,11 @@ export function HealthBanner() {
         aria-live="polite"
         className="flex items-center gap-2 px-3 py-1.5 bg-green-50 border border-green-200 rounded-md text-sm text-green-800"
       >
-        <span data-testid="health-status-ledger" className="sr-only">
+        <span data-testid="health-status-ledger" data-state="online" className="sr-only">
           ledger: online
         </span>
         <StatusPill status="online" label="Ledger" />
-        <span data-testid="health-status-forensics" className="sr-only">
+        <span data-testid="health-status-forensics" data-state="online" className="sr-only">
           forensics: online
         </span>
         <StatusPill status="online" label="Forensics" />
