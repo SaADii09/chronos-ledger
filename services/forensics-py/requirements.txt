@@ -1,18 +1,22 @@
 # ChronosLedger Python Anomaly Forensics service — runtime dependencies.
 # Python 3.13. Installed into services/forensics-py/.venv (gitignored).
+# Pinned to the versions actually resolved in the venv (pip freeze):
+#   fastapi==0.165.1  pydantic==2.14.4  uvicorn[standard]==0.55.0
+#   numpy==2.5.5  scipy==1.18.1  pytest==8.4.2  httpx==0.29.0
 #
-# NOTE: scikit-learn is intentionally NOT listed here. It is optional and
-# attempted at runtime per FALLBACKS.md ("Python scikit-learn wheel build
-# fails on Python 3.13+"): the scorer uses scikit-learn
-# IsolationForest(random_state=42) when a wheel imports, otherwise the
-# deterministic numpy/scipy z-score + MAD + robust-PCA/IQR fallback, and
-# reports which detector is actually active. To force-install it manually:
+# scikit-learn: NOT installed and NOT a dependency. FALLBACKS.md — the
+# Python scikit-learn wheel build fails on Python 3.13+ (no prebuilt wheel),
+# so the scorer attempts `from sklearn.ensemble import IsolationForest` at
+# runtime and, on this machine, falls back to the deterministic numpy/scipy
+# z-score + MAD + robust-PCA/IQR detector, reporting
+# detector="deterministic_fallback_plus_rules" (honest: never silently
+# degraded). To opt into the ML path on a machine with a working wheel:
 #   .venv\Scripts\python -m pip install scikit-learn
 
-fastapi>=0.115,<1.0
-uvicorn[standard]>=0.30,<1.0
-pydantic>=2.7,<3.0
-numpy>=2.0,<3.0
-scipy>=1.13,<2.0
-pytest>=8.0,<9.0
-httpx>=0.27,<1.0
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+numpy==2.5.5
+scipy==1.18.1
+pytest==8.4.2
+httpx==0.29.0
