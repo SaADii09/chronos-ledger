@@ -1,8 +1,5 @@
 # ChronosLedger Python Anomaly Forensics service — runtime dependencies.
 # Python 3.13. Installed into services/forensics-py/.venv (gitignored).
-# Pinned to the versions actually resolved in the venv (pip freeze):
-#   fastapi==0.165.1  pydantic==2.14.4  uvicorn[standard]==0.55.0
-#   numpy==2.5.5  scipy==1.18.1  pytest==8.4.2  httpx==0.29.0
 #
 # scikit-learn: NOT installed and NOT a dependency. FALLBACKS.md — the
 # Python scikit-learn wheel build fails on Python 3.13+ (no prebuilt wheel),
@@ -12,11 +9,64 @@
 # detector="deterministic_fallback_plus_rules" (honest: never silently
 # degraded). To opt into the ML path on a machine with a working wheel:
 #   .venv\Scripts\python -m pip install scikit-learn
+#
+# ---------------------------------------------------------------------------
+# WHY THE TRANSITIVE DEPS ARE PINNED BELOW (do not "tidy" these away)
+#
+# fastapi 0.165.1 ships built-in ASGI telemetry that calls
+# `opentelemetry._logs.get_logger(<name>, <version>, <provider>, ...)` with
+# three positional arguments. That signature only exists in
+# `opentelemetry-api` 1.45.x.
+#
+# `fastapi` declares `opentelemetry-api>=1.44.0` — an UNPINNED FLOOR — so a
+# fresh CI resolve (a different machine from this verified venv) installed
+# 1.46.0, where `opentelemetry._logs` is deprecated and `get_logger()` takes
+# one positional argument. The import at fastapi/telemetry/_api.py:10 blew up,
+# EVERY ASGI request returned 500, and CI reported:
+#     43 failed, 146 passed, 7 skipped, 2 errors
+# This machine's venv resolves the same requirement to 1.45.3 and passes
+# 191 passed / 7 skipped — which is exactly the non-hermetic drift that made
+# local green and CI red.
+#
+# The pins below are the transitive set actually resolved in this venv, which
+# is the set the test suite is verified against (191 passed / 7 skipped).
+# Keep them in sync with the venv; a `pip freeze` from it regenerates them.
+# ---------------------------------------------------------------------------
 
+# --- direct dependencies ----------------------------------------------------
 fastapi==0.165.1
-uvicorn[standard]==0.55.0
 pydantic==2.14.4
+uvicorn[standard]==0.55.0
 numpy==2.5.5
 scipy==1.18.1
 pytest==8.4.2
 httpx==0.29.0
+
+# --- transitive pins (the verified, hermetic set — see the note above) -------
+# fastapi's own requirements
+annotated-doc==0.0.7
+anyio==4.16.0
+opentelemetry-api==1.45.3
+starlette==1.10.0
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+# pydantic stack
+annotated-types==0.8.0
+pydantic_core==2.50.5
+# uvicorn[standard] / http stack
+click==8.5.1
+h11==0.16.0
+httptools==0.9.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
+watchfiles==1.3.0
+websockets==17.4
+# httpx stack
+certifi==2026.11.20
+httpcore==1.0.9
+idna==3.21
+# pytest stack
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
