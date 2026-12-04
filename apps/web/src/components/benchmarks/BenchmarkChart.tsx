@@ -160,9 +160,7 @@ export function BenchmarkChart({
         onMouseLeave={handleMouseLeave}
         className="block"
       >
-        <title id="benchmark-chart-title">
-          Measured TPS by concurrency ({workloadLabel}) with PostgreSQL and TigerBeetle reference bands.
-        </title>
+        <title id="benchmark-chart-title">{`Measured TPS by concurrency (${workloadLabel}) with PostgreSQL and TigerBeetle reference bands.`}</title>
 
         {/* Reference bands (drawn first, behind measured points). */}
         {bandRects.map(({ key, y, height, band }) => {
