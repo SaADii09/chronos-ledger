@@ -1,0 +1,68 @@
+# ChronosLedger Free-First Deployment Blueprint (Render) — Step 9A.
+#
+# Field names verified against Render's live Blueprint spec
+# (https://render.com/docs/blueprint-spec, 2026-12-04):
+#   - services is a LIST; each entry requires name/type/runtime (+plan).
+#   - Docker services use `runtime: docker` + `dockerfilePath` + `dockerContext`
+#     (the older `dockerfile:` map key and the `env:` dict are NOT valid fields —
+#     env vars are `envVars: [{key, value}]`; `healthCheckPath` is a STRING).
+#
+# Honest free-tier caveats (free plan = 0.1 CPU / 512 MB):
+#   - Free Render disks are ephemeral: the WAL lives on the instance only until
+#     the service sleeps/restarts, so after a cold start the WAL is lost unless
+#     an external store (Neon Postgres) is used. The ledger is designed for this:
+#     state is rebuilt from the DB + WAL replay, and the console's warm-up
+#     banner (FALLBACKS.md line 14) covers the 30-50s cold start.
+#   - No custom domain on the free tier without external DNS.
+#   - The same forensics image deploys to Hugging Face Spaces on PORT=7860
+#     (see deploy/huggingface/README_HF_SPACES.md).
+#
+# AWS IaC is deliberately NOT part of 9A — deferred to Step 9B
+# (infra/aws-optional/) per STEPS.md.
+
+services:
+  # --- Rust Ledger Service (Docker) ---
+  - type: web
+    name: chronos-ledger-rs
+    runtime: docker
+    plan: free
+    dockerfilePath: services/ledger-rs/Dockerfile
+    dockerContext: .
+    # Render injects PORT; the image's CMD translates it to LEDGER_PORT
+    # (services/ledger-rs/src/config.rs reads LEDGER_PORT only).
+    healthCheckPath: /health
+    envVars:
+      # CHRONOS_DB_MODE=auto: PostgreSQL when DATABASE_URL is set and reachable,
+      # otherwise the honest SQLite fallback (no external dependency needed).
+      - key: CHRONOS_DB_MODE
+        value: auto
+      # WAL location inside the container. Ephemeral on the free plan — see the
+      # caveats above; set DATABASE_URL to a Neon URL for durable state.
+      - key: CHRONOS_WAL_PATH
+        value: /data/chronos.wal
+      # Optional: set to a Neon Postgres connection string in the Render
+      # dashboard to switch the ledger out of sqlite_fallback mode.
+      # (Omitted here on purpose: leaving it unset selects the fallback.)
+    # Optional persistence (paid): attach a disk and it mounts at /data.
+    # disk:
+    #   name: chronos-wal
+    #   mountPath: /data
+    #   sizeGB: 1
+
+  # --- Python Forensics Service (Docker) ---
+  - type: web
+    name: chronos-forensics-py
+    runtime: docker
+    plan: free
+    dockerfilePath: services/forensics-py/Dockerfile
+    dockerContext: .
+    # The existing Dockerfile already honors PORT at runtime:
+    #   ENV PORT=8000 / CMD uvicorn ... --port ${PORT:-8000}
+    # so Render (its own PORT) and HF Spaces (PORT=7860) need no edits.
+    healthCheckPath: /health
+    envVars:
+      - key: FORENSICS_PORT
+        value: "8000"
+    # scikit-learn is intentionally NOT installed (FALLBACKS.md): the honest
+    # detector reported by /health is deterministic_fallback_plus_rules until a
+    # wheel is available in the deploy image.

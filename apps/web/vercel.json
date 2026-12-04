@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_LEDGER_URL": "@chr-ledger-url",
+      "NEXT_PUBLIC_FORENSICS_URL": "@forensics-url"
+    }
+  },
+  "env": {
+    "NEXT_PUBLIC_LEDGER_URL": "",
+    "NEXT_PUBLIC_FORENSICS_URL": ""
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ],
+  "routes": [
+    { "source": "/(.*)", "destination": "/$1" }
+  ]
+}
