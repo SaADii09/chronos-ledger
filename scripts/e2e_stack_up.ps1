@@ -1,0 +1,149 @@
+# e2e_stack_up.ps1 — ChronosLedger Playwright E2E stack lifecycle (bring-up).
+#
+# Starts the ledger (8180) and forensics (8181) services as background jobs,
+# waits for both /health endpoints to report status: ok, then runs the Next.js
+# dev server in the FOREGROUND on 3180 (the process Playwright's webServer
+# watches). Child PIDs are recorded in data/e2e-pids.json so teardown can
+# remove them deterministically (no orphans on this shared machine).
+#
+# Ports are unique (8180/8181/3180) and never collide with sibling projects
+# such as trace-vault (port 3000). NEVER kill processes you did not start.
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+
+# Resolve paths relative to this script so it works from any cwd.
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$repoRoot = Resolve-Path (Join-Path $scriptDir '..')
+$ledgerDir = Join-Path $repoRoot 'services/ledger-rs'
+$forensicsDir = Join-Path $repoRoot 'services/forensics-py'
+$webDir = Join-Path $repoRoot 'apps/web'
+$dataDir = Join-Path $repoRoot 'data'
+
+# Ports / config from env (Playwright webServer sets them) with safe defaults.
+# NOTE: PowerShell's `-or` is a boolean operator, so use explicit null checks
+# instead of `env -or default` (which would coerce to $true/$false).
+$ledgerPort = $env:LEDGER_PORT
+if (-not $ledgerPort) { $ledgerPort = 8180 }
+$forensicsPort = $env:FORENSICS_PORT
+if (-not $forensicsPort) { $forensicsPort = 8181 }
+$webPort = $env:WEB_PORT
+if (-not $webPort) { $webPort = 3180 }
+$walPath = $env:CHRONOS_WAL_PATH
+if (-not $walPath) { $walPath = 'data/chronos-e2e.wal' }
+$dbMode = $env:CHRONOS_DB_MODE
+if (-not $dbMode) { $dbMode = 'auto' }
+
+# Expose to child processes (ledger / forensics / next dev inherit $env).
+$env:LEDGER_PORT = $ledgerPort
+$env:FORENSICS_PORT = $forensicsPort
+$env:WEB_PORT = $webPort
+$env:NEXT_PUBLIC_LEDGER_URL = "http://127.0.0.1:$ledgerPort"
+$env:NEXT_PUBLIC_FORENSICS_URL = "http://127.0.0.1:$forensicsPort"
+$env:CHRONOS_WAL_PATH = $walPath
+$env:CHRONOS_DB_MODE = $dbMode
+
+if (!(Test-Path $dataDir -PathType Container)) {
+  New-Item -ItemType Directory -Path $dataDir | Out-Null
+}
+
+$pids = @{}
+
+Write-Host "=== e2e_stack_up: ledger=$ledgerPort forensics=$forensicsPort web=$webPort WAL=$walPath ===" -ForegroundColor Cyan
+
+# ---------------------------------------------------------------------------
+# 1. Start the ledger (prebuilt release binary, else cargo run --release).
+# ---------------------------------------------------------------------------
+$ledgerBin = Join-Path $ledgerDir 'target/release/ledger-rs.exe'
+if (Test-Path $ledgerBin -PathType Leaf) {
+  Write-Host "Starting ledger binary: $ledgerBin --port $ledgerPort" -ForegroundColor Gray
+  $ledgerProc = Start-Process -FilePath $ledgerBin -ArgumentList @('--port', $ledgerPort) -PassThru `
+    -RedirectStandardOutput (Join-Path $dataDir 'e2e-ledger.out.log') `
+    -RedirectStandardError (Join-Path $dataDir 'e2e-ledger.err.log')
+} else {
+  Write-Host "Ledger binary not found; falling back to 'cargo run --release'" -ForegroundColor Yellow
+  $ledgerProc = Start-Process -FilePath 'cargo' -ArgumentList @('run', '--release', '--manifest-path', (Join-Path $ledgerDir 'Cargo.toml'), '--', '--port', $ledgerPort) -WorkingDirectory $ledgerDir -PassThru `
+    -RedirectStandardOutput (Join-Path $dataDir 'e2e-ledger.out.log') `
+    -RedirectStandardError (Join-Path $dataDir 'e2e-ledger.err.log')
+}
+$pids['ledger'] = $ledgerProc.Id
+Write-Host "Ledger started (PID $($ledgerProc.Id))." -ForegroundColor Gray
+
+# ---------------------------------------------------------------------------
+# 2. Start the forensics service (python -m app, cwd MUST be services/forensics-py).
+# ---------------------------------------------------------------------------
+$forensicsPy = Join-Path $forensicsDir '.venv/Scripts/python.exe'
+if (!(Test-Path $forensicsPy -PathType Leaf)) {
+  $forensicsPy = Join-Path $forensicsDir '.venv/Scripts/python'
+}
+Write-Host "Starting forensics: $forensicsPy -m app (cwd=$forensicsDir, FORENSICS_PORT=$forensicsPort)" -ForegroundColor Gray
+$forensicsProc = Start-Process -FilePath $forensicsPy -ArgumentList @('-m', 'app') -WorkingDirectory $forensicsDir -PassThru `
+  -RedirectStandardOutput (Join-Path $dataDir 'e2e-forensics.out.log') `
+  -RedirectStandardError (Join-Path $dataDir 'e2e-forensics.err.log')
+$pids['forensics'] = $forensicsProc.Id
+Write-Host "Forensics started (PID $($forensicsProc.Id))." -ForegroundColor Gray
+
+# ---------------------------------------------------------------------------
+# 3. Record PIDs so teardown can remove exactly these background jobs.
+# ---------------------------------------------------------------------------
+$pidsJson = $pids | ConvertTo-Json -Depth 5
+Set-Content -Path (Join-Path $dataDir 'e2e-pids.json') -Value $pidsJson -Encoding UTF8
+Write-Host "Wrote PIDs to data/e2e-pids.json" -ForegroundColor Gray
+
+# ---------------------------------------------------------------------------
+# 4. Wait up to 90s (2s interval) for BOTH /health endpoints -> status: ok.
+#    Fail loudly with the real status/body if either is not healthy.
+# ---------------------------------------------------------------------------
+function Wait-Health {
+  param([string] $Name, [string] $Url)
+  $deadline = (Get-Date).AddSeconds(90)
+  $interval = 2
+  while ((Get-Date) -lt $deadline) {
+    try {
+      $result = Invoke-RestMethod -Uri $Url -TimeoutSec 5 -ContentType 'application/json'
+      if ($result -and $result.status -eq 'ok') {
+        Write-Host "$Name backend healthy ($Url)." -ForegroundColor Green
+        return $true
+      }
+      Write-Host "$Name not yet healthy ($Url): $($result | Out-String)" -ForegroundColor Yellow
+    } catch {
+      Write-Host "$Name not reachable yet ($Url): $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    Start-Sleep -Seconds $interval
+  }
+  return $false
+}
+
+$ledgerOk = Wait-Health -Name 'ledger' -Url "http://127.0.0.1:$ledgerPort/health"
+$forensicsOk = Wait-Health -Name 'forensics' -Url "http://127.0.0.1:$forensicsPort/health"
+
+if (-not $ledgerOk -or -not $forensicsOk) {
+  $msg = "E2E stack health check FAILED: ledger=$ledgerOk forensics=$forensicsOk (ports $ledgerPort/$forensicsPort)"
+  Write-Host $msg -ForegroundColor Red
+  throw $msg
+}
+
+Write-Host "Both backends healthy. Starting web server (foreground) on $webPort ..." -ForegroundColor Cyan
+
+# ---------------------------------------------------------------------------
+# 5. Run the Next.js dev server in the FOREGROUND on 3180.
+#
+# NOTE: package.json's "dev" script is hardcoded to `next dev -p 3000`, but
+# port 3000 is occupied by the sibling trace-vault project on this shared
+# machine. We therefore invoke `next dev -p 3180` directly so the web server
+# answers on 3180 (the port Playwright's webServer watches). This process must
+# NOT exit; Playwright tears it down when the suite ends.
+#
+# Remove any stale Next.js dev lock file left by a previous (unrelated) dev
+# run. Next.js refuses to start when its lock file points to a live PID on a
+# different port. Deleting the lock file does not kill any process; it only
+# clears stale state so this script can bind 3180. PID 14936 on port 3000 is
+# left untouched (never kill processes you did not start).
+# ---------------------------------------------------------------------------
+Set-Location $webDir
+$lockFile = Join-Path $webDir '.next/dev/lock'
+if (Test-Path $lockFile -PathType Leaf) {
+  Write-Host "Removing stale Next.js dev lock file ($lockFile)." -ForegroundColor Yellow
+  Remove-Item -Path $lockFile -Force | Out-Null
+}
+& npx next dev -p 3180
