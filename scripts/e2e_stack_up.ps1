@@ -1,13 +1,14 @@
 # e2e_stack_up.ps1 — ChronosLedger Playwright E2E stack lifecycle (bring-up).
 #
 # Starts the ledger (8180) and forensics (8181) services as background jobs,
-# waits for both /health endpoints to report status: ok, then runs the Next.js
-# dev server in the FOREGROUND on 3180 (the process Playwright's webServer
-# watches). Child PIDs are recorded in data/e2e-pids.json so teardown can
-# remove them deterministically (no orphans on this shared machine).
+# waits for both /health endpoints to report status: ok, then builds the
+# Next.js app for production and serves it in the FOREGROUND (the process
+# Playwright's webServer watches). Child PIDs are recorded in
+# data/e2e-pids.json so teardown can remove them deterministically (no
+# orphans on this shared machine).
 #
-# Ports are unique (8180/8181/3180) and never collide with sibling projects
-# such as trace-vault (port 3000). NEVER kill processes you did not start.
+# Ports are unique (8180/8181/3180) and never collide with sibling projects.
+# NEVER kill processes you did not start.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -41,7 +42,7 @@ if (-not [System.IO.Path]::IsPathRooted($walPath)) {
 $dbMode = $env:CHRONOS_DB_MODE
 if (-not $dbMode) { $dbMode = 'auto' }
 
-# Expose to child processes (ledger / forensics / next dev inherit $env).
+# Expose to child processes (ledger / forensics / Next.js build+start inherit $env).
 $env:LEDGER_PORT = $ledgerPort
 $env:FORENSICS_PORT = $forensicsPort
 $env:WEB_PORT = $webPort
@@ -133,24 +134,27 @@ if (-not $ledgerOk -or -not $forensicsOk) {
 Write-Host "Both backends healthy. Starting web server (foreground) on $webPort ..." -ForegroundColor Cyan
 
 # ---------------------------------------------------------------------------
-# 5. Run the Next.js dev server in the FOREGROUND on 3180.
+# 5. Build the Next.js app for production, then serve it in the FOREGROUND.
 #
-# NOTE: package.json's "dev" script is hardcoded to `next dev -p 3000`, but
-# port 3000 is occupied by the sibling trace-vault project on this shared
-# machine. We therefore invoke `next dev -p 3180` directly so the web server
-# answers on 3180 (the port Playwright's webServer watches). This process must
-# NOT exit; Playwright tears it down when the suite ends.
+# DEV mode is not viable for this harness: Next.js treats `localhost` as its
+# dev origin, so requests to http://127.0.0.1:<webPort> get dev resources
+# (e.g. /_next/hmr) blocked as cross-origin and pages never hydrate in the
+# browser. We therefore run `next build` and then `next start` in the
+# FOREGROUND. The NEXT_PUBLIC_* env vars set above are inlined by `next
+# build`. We pass -p $webPort (env WEB_PORT, default 3180) explicitly instead
+# of relying on package.json scripts. This process must NOT exit; Playwright
+# tears it down when the suite ends.
 #
-# Remove any stale Next.js dev lock file left by a previous (unrelated) dev
-# run. Next.js refuses to start when its lock file points to a live PID on a
-# different port. Deleting the lock file does not kill any process; it only
-# clears stale state so this script can bind 3180. PID 14936 on port 3000 is
-# left untouched (never kill processes you did not start).
+# NOTE: PowerShell does NOT turn a non-zero native-command exit code into a
+# terminating error, so $ErrorActionPreference = 'Stop' alone would let a
+# failed build fall through and serve a stale build (false green). The
+# explicit $LASTEXITCODE check below aborts the script loudly on build
+# failure so Playwright reports it.
 # ---------------------------------------------------------------------------
 Set-Location $webDir
-$lockFile = Join-Path $webDir '.next/dev/lock'
-if (Test-Path $lockFile -PathType Leaf) {
-  Write-Host "Removing stale Next.js dev lock file ($lockFile)." -ForegroundColor Yellow
-  Remove-Item -Path $lockFile -Force | Out-Null
+& npx next build
+if ($LASTEXITCODE -ne 0) {
+  throw "next build failed with exit code $LASTEXITCODE; aborting E2E stack bring-up so Playwright reports the failure."
 }
-& npx next dev -p 3180
+Write-Host "Build succeeded. Starting production web server (foreground) on $webPort ..." -ForegroundColor Cyan
+& npx next start -p $webPort

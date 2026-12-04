@@ -2,10 +2,11 @@
 # e2e_stack_up.sh — ChronosLedger Playwright E2E stack lifecycle (bring-up).
 #
 # Starts the ledger (8180) and forensics (8181) services as background jobs,
-# waits for both /health endpoints to report status: ok, then runs the Next.js
-# dev server in the FOREGROUND on 3180 (the process Playwright's webServer
-# watches). Child PIDs are recorded in data/e2e-pids.json so teardown can
-# remove them deterministically (no orphans on this shared machine).
+# waits for both /health endpoints to report status: ok, then builds the
+# Next.js app for production and serves it in the FOREGROUND (the process
+# Playwright's webServer watches). Child PIDs are recorded in
+# data/e2e-pids.json so teardown can remove them deterministically (no
+# orphans on this shared machine).
 #
 # Ports are unique (8180/8181/3180) and never collide with sibling projects.
 # NEVER kill processes you did not start.
@@ -35,7 +36,7 @@ if [[ ! "${WAL_PATH}" = /* ]]; then
   WAL_PATH="${REPO_ROOT}/${WAL_PATH}"
 fi
 
-# Expose to child processes (ledger / forensics / next dev inherit $env).
+# Expose to child processes (ledger / forensics / Next.js build+start inherit $env).
 export LEDGER_PORT
 export FORENSICS_PORT
 export WEB_PORT
@@ -162,23 +163,26 @@ echo "Re-wrote PIDs after health: ${PIDS_JSON}" >&2
 echo "Both backends healthy. Starting web server (foreground) on ${WEB_PORT} ..."
 
 # ---------------------------------------------------------------------------
-# 5. Run the Next.js dev server in the FOREGROUND on 3180.
+# 5. Build the Next.js app for production, then serve it in the FOREGROUND.
 #
-# NOTE: package.json's "dev" script is hardcoded to `next dev -p 3000`, but
-# port 3000 is occupied by the sibling trace-vault project on this shared
-# machine. We therefore invoke `next dev -p 3180` directly so the web server
-# answers on 3180 (the port Playwright's webServer watches). This process must
-# NOT exit; Playwright tears it down when the suite ends.
+# DEV mode is not viable for this harness: Next.js treats `localhost` as its
+# dev origin, so requests to http://127.0.0.1:${WEB_PORT} get dev resources
+# (e.g. /_next/hmr) blocked as cross-origin and pages never hydrate in the
+# browser. We therefore run `next build` and then `next start` in the
+# FOREGROUND. The NEXT_PUBLIC_* env vars exported above are inlined by `next
+# build`. We pass -p "${WEB_PORT}" (env WEB_PORT, default 3180) explicitly
+# instead of relying on package.json scripts. This process must NOT exit;
+# Playwright tears it down when the suite ends.
 #
-# Remove any stale Next.js dev lock file left by a previous (unrelated) dev
-# run. Next.js refuses to start when its lock file points to a live PID on a
-# different port. Deleting the lock file does not kill any process; it only
-# clears stale state so this script can bind 3180.
+# NOTE: the `||` below disables `set -e` for the build command itself, so the
+# explicit `exit 1` is what guarantees a failed build aborts the script (and
+# the Playwright webServer command) loudly instead of starting a server from
+# a stale build.
 # ---------------------------------------------------------------------------
 cd "${WEB_DIR}"
-LOCK_FILE="${WEB_DIR}/.next/dev/lock"
-if [[ -f "${LOCK_FILE}" ]]; then
-  echo "Removing stale Next.js dev lock file (${LOCK_FILE})." >&2
-  rm -f "${LOCK_FILE}"
-fi
-exec npx next dev -p "${WEB_PORT}"
+npx next build || {
+  echo "next build failed; aborting E2E stack bring-up so Playwright reports the failure." >&2
+  exit 1
+}
+echo "Build succeeded. Starting production web server (foreground) on ${WEB_PORT} ..."
+exec npx next start -p "${WEB_PORT}"
