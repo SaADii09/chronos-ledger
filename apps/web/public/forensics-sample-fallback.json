@@ -1,0 +1,98 @@
+{
+  "captured": {
+    "endpoint": "/analyze/sample",
+    "n_transfers": 200,
+    "detector": "deterministic_fallback_plus_rules",
+    "note": "Captured locally on 2026-12-04 by running the forensics service (uvicorn app.main:app) on port 8004 and POSTing /analyze/sample?n_transfers=200. Numbers below are the exact, unedited response body. This snapshot is replayed only when the forensics service is unreachable (network error / non-2xx) and is never presented as a live result."
+  },
+  "response": {
+    "summary": {
+      "total": 200,
+      "flagged": 5,
+      "by_severity": {
+        "low": 3,
+        "medium": 1,
+        "high": 1
+      },
+      "by_rule": {
+        "velocity_burst": 1,
+        "structuring": 2,
+        "round_amount": 1,
+        "ping_pong": 1
+      }
+    },
+    "alerts": [
+      {
+        "transfer_id": "t-smurf-high-000",
+        "risk_score": 0.9,
+        "severity": "high",
+        "reasons": [
+          "account=acc-structuring-high",
+          "band_minor=950000-999999",
+          "first_transfer_id=t-smurf-high-000",
+          "in_band_transfers=8",
+          "reporting_threshold_minor=1000000",
+          "structuring",
+          "utc_day=20791"
+        ]
+      },
+      {
+        "transfer_id": "t-smurf-med-000",
+        "risk_score": 0.61,
+        "severity": "medium",
+        "reasons": [
+          "account=acc-structuring-medium",
+          "band_minor=950000-999999",
+          "first_transfer_id=t-smurf-med-000",
+          "in_band_transfers=6",
+          "reporting_threshold_minor=1000000",
+          "structuring",
+          "utc_day=20791"
+        ]
+      },
+      {
+        "transfer_id": "t-round-000",
+        "risk_score": 0.31,
+        "severity": "low",
+        "reasons": [
+          "account=acc-round-amount",
+          "first_transfer_id=t-round-000",
+          "min_cluster=5",
+          "round_amount",
+          "round_multiple_minor=100000",
+          "round_transfers=7",
+          "utc_day=20791"
+        ]
+      },
+      {
+        "transfer_id": "t-vel-000",
+        "risk_score": 0.31,
+        "severity": "low",
+        "reasons": [
+          "account=acc-velocity",
+          "first_transfer_id=t-vel-000",
+          "max_transfers=10",
+          "max_transfers_in_window=12",
+          "velocity_burst",
+          "window_seconds=60"
+        ]
+      },
+      {
+        "transfer_id": "t-ping-000",
+        "risk_score": 0.3,
+        "severity": "low",
+        "reasons": [
+          "a_to_b=3",
+          "b_to_a=3",
+          "cycles=3",
+          "first_transfer_id=t-ping-000",
+          "min_cycles=3",
+          "pair=acc-ping-a|acc-ping-b",
+          "ping_pong"
+        ]
+      }
+    ],
+    "detector": "deterministic_fallback_plus_rules",
+    "seed": 42
+  }
+}
