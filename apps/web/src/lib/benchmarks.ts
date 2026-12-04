@@ -67,13 +67,33 @@ function isBenchData(value: unknown): value is BenchData {
   }
   if (!d.measured || typeof d.measured !== "object") return false;
   const measured = d.measured as Record<string, unknown>;
-  for (const key of Object.keys(measured)) {
+
+  // The two cell-array workloads are required and must be non-empty: the
+  // chart's series come from them. (Earlier this guard required EVERY key
+  // under `measured` to be a cell array, which rejected the real committed
+  // file because `measured.wal_replay` is a summary object, not an array.)
+  for (const key of ["uniform", "zipfian_skew"] as const) {
     const arr = measured[key];
-    if (!Array.isArray(arr)) return false;
+    if (!Array.isArray(arr) || arr.length === 0) return false;
     for (const cell of arr) {
       if (!isBenchCell(cell)) return false;
     }
   }
+
+  // `wal_replay` is a distinct summary shape; validate its essential fields
+  // when present (tolerating extra keys, so future measured additions do not
+  // invalidate the whole file).
+  const wal = measured.wal_replay;
+  if (wal !== undefined) {
+    if (!wal || typeof wal !== "object" || Array.isArray(wal)) return false;
+    const w = wal as Record<string, unknown>;
+    if (typeof w.sha256_match !== "boolean") return false;
+    if (typeof w.runs !== "number") return false;
+    if (typeof w.transfers_per_run !== "number") return false;
+    if (!Array.isArray(w.hashes) || w.hashes.length === 0) return false;
+    if (!Array.isArray(w.replay_tps) || w.replay_tps.length === 0) return false;
+  }
+
   return true;
 }
 

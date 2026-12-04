@@ -107,5 +107,22 @@ export interface BenchData {
     tigerbeetle_local_tps_range: string;
     tigerbeetle_skew_multiplier: string;
   };
-  measured: Record<string, BenchCell[]>;
+  measured: {
+    /** Uniform 10,000-account workload cells (one per mode x concurrency x batch config). */
+    uniform: BenchCell[];
+    /** Zipfian hot-account skew workload cells. */
+    zipfian_skew: BenchCell[];
+    /** 100,000-transfer cold WAL crash-replay measurements (NOT a cell array). */
+    wal_replay: WalReplayResult;
+  };
+}
+
+export interface WalReplayResult {
+  commit_ms_per_run: number[];
+  hashes: string[];
+  replay_ms_per_run: number[];
+  replay_tps: number[];
+  runs: number;
+  sha256_match: boolean;
+  transfers_per_run: number;
 }
