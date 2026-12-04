@@ -4,8 +4,8 @@
   "project_title": "ChronosLedger — Deterministic Double-Entry Ledger, WAL Replay & Forensics",
   "project_path": "C:/Users/saada/Documents/projects-27/chronos-ledger",
   "overall_status": "in_progress",
-  "current_step": 7,
-  "last_updated": "2026-12-04T23:55:16+05:00",
+  "current_step": 8,
+  "last_updated": "2026-12-05T01:10:00+05:00",
   "updated_by": "worker-chronos-ledger",
   "environment": {
     "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13), host x86_64-pc-windows-gnu",
@@ -141,11 +141,17 @@
     {
       "step": 8,
       "name": "GitHub Actions CI & Acceptance Verification",
-      "status": "pending",
-      "started_at": null,
-      "completed_at": null,
-      "evidence_commands": [],
-      "notes": ""
+      "status": "completed",
+      "started_at": "2026-12-04T21:12:00+05:00",
+      "completed_at": "2026-12-05T01:10:00+05:00",
+      "evidence_commands": [
+        "gh run list --limit 3",
+        "gh run view 47415095507 --json jobs,status,conclusion",
+        "gh run view --job 145329123090 --log",
+        "gh run view --job 145328574313 --log",
+        "gh run view --job 145328573737 --log"
+      ],
+      "notes": "GitHub Actions run 47415095507 on the exact HEAD (3e8c0b2) = ALL 5 JOBS GREEN. Verified from the job logs, not from the run badge: Rust (ledger-rs) 153 passed / 0 failed; Python (forensics-py) 191 passed / 7 skipped (honest sklearn skips per FALLBACKS.md); Web (Next.js) tsc clean + lint 0 + build exit 0; Playwright E2E 12 passed / 0 failed and CI regenerated the real screenshots itself (artifact e2e-screenshots.zip, 4,076,400 bytes, 9 files); Benchmarks (smoke) success. FOUR CI defects were root-caused and fixed across the runs to reach green: (1) 'Playwright does not support chromium on ubuntu26.04-x64' because GitHub's ubuntu-latest image moved to 26.04 - all five jobs had been pinned to ubuntu-24.04, which was broader than needed, so only the e2e job is pinned now (the other four were proven green on ubuntu-latest in run 47319545428); (2) Swatinem/rust-cache@v2 ran 'cargo metadata' from the repo root where no Cargo.toml exists - now targets the nested workspace services/ledger-rs -> target; (3) tests/test_smoke_live.py _wait_for_health() called proc.communicate() on a still-running uvicorn when the 30s startup deadline expired, blocking pytest forever (measured: the Python job sat at 'Pytest' for 27+ minutes across two runs and had to be cancelled twice) - the child is now terminated first and communicate() is bounded, proven by a one-off harness that raised RuntimeError in 2.33s instead of hanging; (4) fastapi 0.165.1 declares 'opentelemetry-api>=1.44.0' - an UNPINNED floor - so a fresh CI resolve installed 1.46.0 where opentelemetry._logs is deprecated and get_logger() takes one positional argument, breaking fastapi/telemetry/_api.py:10 and returning 500 on every ASGI request (43 failed / 146 passed / 2 errors), while the local venv resolves the same requirement to 1.45.3 and passes - the transitive set is now pinned in requirements.txt. Explicit timeout-minutes were added to every job (GitHub's default is 6 hours) so a stuck step fails fast with readable logs; that change is what converted the unbounded hang into the diagnosable failure that revealed defect 4. Remaining known-cosmetic annotation: actions/checkout@v4 and actions/setup-node@v4 / setup-python@v5 are forced onto Node 24 because the workflows declare node-version 20 - to be pinned forward separately."
     },
     {
       "step": 9,
