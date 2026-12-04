@@ -16,6 +16,7 @@ export interface ChaosVectorResult {
 
 const CHAOS_ACCT_A = "chaos-acct-a";
 const CHAOS_ACCT_B = "chaos-acct-b";
+const CHAOS_ACCT_ISSUANCE = "chaos-issuance-float";
 
 const VECTOR_IDS = [
   "duplicate",
@@ -69,9 +70,14 @@ async function postTransfer(body: TransferRequest): Promise<{
 }
 
 async function seedAccounts(): Promise<string | null> {
+  // The offsetting ISSUANCE account keeps net_sum_minor == 0 (the ledger's
+  // invariant, engine.rs invariant_ok) while the chaos vectors move money between
+  // the two USER accounts. Without it a chaos run would leave the ledger VIOLATED
+  // — and the panel displays that invariant, so the seed must preserve it.
   const seed: Array<{ account_id: string; currency: string; kind: string; balance_minor: number }> = [
     { account_id: CHAOS_ACCT_A, currency: "USD", kind: "USER", balance_minor: 10_000 },
     { account_id: CHAOS_ACCT_B, currency: "USD", kind: "USER", balance_minor: 0 },
+    { account_id: CHAOS_ACCT_ISSUANCE, currency: "USD", kind: "ISSUANCE", balance_minor: -10_000 },
   ];
 
   for (const account of seed) {
