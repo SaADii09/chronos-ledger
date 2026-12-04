@@ -14,16 +14,22 @@ against the plan's proposed list. Two rules were applied:
 
 ## Removed from the plan (not present in code)
 
-| Proposed id | Reason removed |
+*(None. The seven ids previously listed here — `health-banner`,
+`health-status-ledger`, `health-status-forensics`, `health-retry`,
+`chaos-result-duplicate`, `chaos-result-conflict`, `chaos-result-self`,
+`chaos-result-funds` — were subsequently IMPLEMENTED as orchestrator glue
+(commit `TBD-TESTID-COMMIT`) after the Step 6 end-to-end verification found
+them missing. They now exist in code and appear in the pinned contract below;
+Step 7's mandated assertions (duplicate replay, 409 conflict, cold-start
+banner transitions) depend on them.)
+
+## Conditional visibility (assert with care in Step 7)
+
+| Testid | Renders when |
 |---|---|
-| `health-banner` | `src/components/HealthBanner.tsx` has no `data-testid` |
-| `health-status-ledger` | Not present in any source file |
-| `health-status-forensics` | Not present in any source file |
-| `health-retry` | Not present in any source file |
-| `chaos-result-duplicate` | `ChaosTrigger.tsx` exposes only the `chaos-trigger` wrapper; vector results render real status code/body inline, no per-vector testid |
-| `chaos-result-conflict` | Same as above |
-| `chaos-result-self` | Same as above |
-| `chaos-result-funds` | Same as above |
+| `health-retry` | Only after a backend exhausts its 6 polling attempts (~47s) — not visible during warm-up or when both backends are online |
+| `health-status-ledger` / `health-status-forensics` | Always (in both the online strip and the warm-up section); the `sr-only` span carries `data-state={checking\|online\|offline}` |
+| `chaos-result-*` | Always (all four wrappers render from the first paint in `Queued` state; `data-status-code` is empty until the vector runs) |
 
 ## Added (exist in code, missing from the plan)
 
@@ -41,6 +47,14 @@ against the plan's proposed list. Two rules were applied:
 | Testid | File:line | Element |
 |---|---|---|
 | `account-form` | src/components/ledger/AccountForm.tsx:72 | `<form>` Create account |
+| `health-banner` | src/components/HealthBanner.tsx:15 / :29 | Banner root (online strip and warm-up section; `data-health-*` states in the online variant) |
+| `health-status-ledger` | src/components/HealthBanner.tsx:24 / :40 | `sr-only` ledger state span (`data-state`) |
+| `health-status-forensics` | src/components/HealthBanner.tsx:27 / :49 | `sr-only` forensics state span (`data-state`) |
+| `health-retry` | src/components/HealthBanner.tsx:~62 | Retry button (conditional — see above) |
+| `chaos-result-duplicate` | src/components/ledger/ChaosTrigger.tsx:217 | Vector (a) result wrapper (`data-status-code`) |
+| `chaos-result-conflict` | src/components/ledger/ChaosTrigger.tsx:217 | Vector (b) result wrapper |
+| `chaos-result-self` | src/components/ledger/ChaosTrigger.tsx:217 | Vector (c) result wrapper |
+| `chaos-result-funds` | src/components/ledger/ChaosTrigger.tsx:217 | Vector (d) result wrapper |
 | `account-table` | src/components/ledger/AccountTable.tsx:60 | Error branch wrapper |
 | `account-table` | src/components/ledger/AccountTable.tsx:78 | Success branch wrapper (same id, two branches) |
 | `invariant-badge` | src/components/ledger/AccountTable.tsx:96 | Double-entry invariant pill |

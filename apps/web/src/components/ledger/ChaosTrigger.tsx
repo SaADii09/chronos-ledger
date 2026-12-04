@@ -213,7 +213,13 @@ export function ChaosTrigger() {
     const r = results[id];
     const isReplay = id === "duplicate";
     return (
-      <div key={id} className="mb-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+      <div
+        key={id}
+        data-testid={`chaos-result-${id}`}
+        data-status-code={r.statusCode ?? ""}
+        data-vector-status={r.status}
+        className="mb-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+      >
         <div className="flex items-start justify-between gap-2 mb-1">
           <div>
             <h4 className="text-xs font-semibold text-slate-900">{r.label}</h4>
