@@ -1,1 +1,218 @@
 @import "tailwindcss";
+
+/* =============================================================================
+   ChronosLedger design system — institutional "regulated ledger terminal"
+   Task #23 Stage 2 foundation.
+
+   Identity (from playbook §2.1 / design-handoffs/chronos-ledger.md):
+     signature accent  bullion      #A67C00
+     ink / primary     deep indigo  #1B2A4A
+     type              Playfair Display (headings) + Source Serif 4 (body)
+                       + JetBrains Mono (hashes, WAL offsets, amounts)
+     motif             WAL/replay ledger columns, block hashes, double-entry
+                       symmetry — expressed through hairline column rules and
+                       tabular figures, never through gradients or glow.
+
+   Boundary rule (playbook §2): shared *chrome* is intended, a shared *design
+   system* is forbidden. Nothing in this file may be reused verbatim by another
+   project — these tokens belong to chronos-ledger alone.
+   ========================================================================== */
+
+@theme {
+  /* --- Type ------------------------------------------------------------- */
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-body: var(--font-source-serif), "Source Serif 4", Georgia, serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+
+  /* --- Shape & elevation ------------------------------------------------ */
+  --radius-ledger: 2px; /* ledgers are square-cornered; nothing is a pill */
+  --radius-ledger-lg: 3px;
+
+  /* --- Semantic colour tokens (light) ----------------------------------- */
+  /* Ink is deep indigo, not graphite. This is the single strongest identity
+     lever after type: a ledger's text should read as ink, not as UI grey. */
+  --color-canvas: #fbfaf7; /* warm paper, not #fff — avoids the SaaS look */
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f3f1ec;
+  --color-hairline: #dfdbd2;
+  --color-hairline-strong: #c4bfb4;
+  --color-ink: #1b2a4a;
+  --color-ink-muted: #4a5670;
+  --color-ink-subtle: #6b7690;
+  --color-accent: #a67c00;
+  --color-accent-strong: #8a6800; /* AA on canvas for text-bearing accent */
+  --color-accent-quiet: #f5eed8;
+  --color-ok: #1b6e4b;
+  --color-ok-quiet: #e4efe8;
+  --color-warn: #9a6200;
+  --color-warn-quiet: #f7ecd8;
+  --color-danger: #a32020;
+  --color-danger-quiet: #f8e4e4;
+  --color-info: #1f4e8c;
+  --color-info-quiet: #e5ecf6;
+}
+
+/* Dark surface: the ledger terminal after hours. Same tokens, re-pointed.
+   Overriding the custom properties is enough — every Tailwind utility
+   (bg-canvas, text-ink, border-hairline …) compiles to var(--color-*), so the
+   swap cascades through the whole UI without a second set of classes. */
+@layer base {
+  /* Declared explicitly, not only in @theme above.
+     Tailwind v4 tree-shakes unused @theme variables, so the LIGHT bullion
+     (#a67c00) was dropped from the built CSS on the first build while the dark
+     override below survived — the light theme lost its accent entirely and
+     nothing errored. Re-declaring the light palette here guarantees the values
+     are always emitted regardless of which utilities components currently use.
+     @theme is still required: it is what registers the utility namespace. */
+  :root {
+    color-scheme: light;
+    --color-canvas: #fbfaf7;
+    --color-surface: #ffffff;
+    --color-surface-sunken: #f3f1ec;
+    --color-hairline: #dfdbd2;
+    --color-hairline-strong: #c4bfb4;
+    --color-ink: #1b2a4a;
+    --color-ink-muted: #4a5670;
+    --color-ink-subtle: #6b7690;
+    --color-accent: #a67c00;
+    --color-accent-strong: #8a6800;
+    --color-accent-quiet: #f5eed8;
+    --color-ok: #1b6e4b;
+    --color-ok-quiet: #e4efe8;
+    --color-warn: #9a6200;
+    --color-warn-quiet: #f7ecd8;
+    --color-danger: #a32020;
+    --color-danger-quiet: #f8e4e4;
+    --color-info: #1f4e8c;
+    --color-info-quiet: #e5ecf6;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --color-canvas: #0e1526;
+      --color-surface: #141d33;
+      --color-surface-sunken: #0a1120;
+      --color-hairline: #29334f;
+      --color-hairline-strong: #3a4668;
+      --color-ink: #e8ecf5;
+      --color-ink-muted: #a8b3cc;
+      --color-ink-subtle: #7d89a6;
+      --color-accent: #d4a917;
+      --color-accent-strong: #e8be2e;
+      --color-accent-quiet: #241f0e;
+      --color-ok: #4fae7d;
+      --color-ok-quiet: #14261d;
+      --color-warn: #d9a13a;
+      --color-warn-quiet: #241d0e;
+      --color-danger: #e07070;
+      --color-danger-quiet: #2a1517;
+      --color-info: #7aa7dd;
+      --color-info-quiet: #131f30;
+    }
+  }
+
+  /* Explicit choice beats OS preference. Set by the theme toggle. */
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #0e1526;
+    --color-surface: #141d33;
+    --color-surface-sunken: #0a1120;
+    --color-hairline: #29334f;
+    --color-hairline-strong: #3a4668;
+    --color-ink: #e8ecf5;
+    --color-ink-muted: #a8b3cc;
+    --color-ink-subtle: #7d89a6;
+    --color-accent: #d4a917;
+    --color-accent-strong: #e8be2e;
+    --color-accent-quiet: #241f0e;
+    --color-ok: #4fae7d;
+    --color-ok-quiet: #14261d;
+    --color-warn: #d9a13a;
+    --color-warn-quiet: #241d0e;
+    --color-danger: #e07070;
+    --color-danger-quiet: #2a1517;
+    --color-info: #7aa7dd;
+    --color-info-quiet: #131f30;
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    /* Ledger figures must never reflow as values change. */
+    font-variant-numeric: tabular-nums;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Headings are Playfair by default so no component has to remember. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  /* Numbers, hashes and WAL offsets are mono everywhere by default. */
+  code,
+  kbd,
+  samp,
+  pre,
+  .font-data {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Keyboard focus is a real ring. focus-visible only — never on mouse click. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 2px;
+    border-radius: var(--radius-ledger);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* A ledger row: hairline-separated, square-cornered, no card soup. */
+  .ledger-row {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  /* The double-entry motif: a hairline column that reads as a ledger spine. */
+  .ledger-spine {
+    border-left: 1px solid var(--color-hairline);
+  }
+
+  .ledger-rule {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  /* Section heading with the small-caps institutional label treatment. */
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-subtle);
+  }
+}
