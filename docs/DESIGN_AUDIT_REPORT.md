@@ -305,6 +305,61 @@ disk:** chronos-ledger has no npm `typecheck` script and no unit-test *script*, 
 passes, `cargo test` (153) and `pytest (191)` are the unit-test suites and both run in CI. The
 absence is of *scripts*, not of *checks* — confirmed against `.github/workflows/ci.yml`.
 
+## Stage 2 completion — what shipped
+
+All 23 UI files migrated onto the token foundation across four parallel coders
+(frame+hero, ledger, WAL+forensics, benchmarks+states) plus `HealthBanner.tsx`
+done by the orchestrator directly, because it carries the `data-state` contract the
+E2E asserts on. Committed as `63ae54f`.
+
+Merge gates, reserved to the orchestrator and run on the fully merged tree:
+
+| Gate | Result |
+|---|---|
+| `bunx tsc --noEmit -p tsconfig.json` | exit 0 |
+| `bun run lint` | exit 0 |
+| `bun run build` | exit 0 |
+| `bun run test:e2e` | **12 passed / 0 failed** (25.5s) |
+| `cargo test` | **153 passed / 0 failed** |
+| `pytest` | **191 passed / 7 skipped** |
+
+Zero banned classes remain anywhere in `apps/web/src` (verified by grep, not by
+trusting the four reports): no `slate-`/`blue-`/`red-`/`amber-`/`green-`,
+`bg-white`, `rounded-md`/`rounded-lg`/`rounded-full`, `shadow-sm`/`shadow-lg`, or
+`backdrop-blur`.
+
+Emitted CSS re-verified after the build rather than trusting the green tick — every
+colour token emits 4x (light + dark × `@theme` + `@layer base`), bullion `#a67c00`
+and dark `#d4a917` both present, all three font families wired, `tabular-nums`
+live. This re-check exists because the foundation build earlier silently
+tree-shook the light bullion out of the emitted CSS with no error at all.
+
+### Two real defects the Stage 3 run caught — both fixed at the source
+
+**1. The E2E harness was not idempotent (the significant one).**
+`create accounts, transfer, balances update, invariant preserved` failed with the
+server returning `"idempotent_replay": true` where the spec required `false`. The
+stack pointed the ledger at a **fixed** WAL path, so "isolated" meant only a
+separate file from the dev WAL — it survived between runs, and the suite's own
+deterministic key (`e2e-transfer-0001`) was still committed from the Step 7 run.
+The server was right and the **harness was wrong**, so the fix belongs in
+`scripts/e2e_stack_up.ps1`/`.sh` (remove the E2E WAL and its `.db` at bring-up),
+not in the assertion. **CI could never have caught this** — a fresh checkout has
+no WAL, so run one is always clean; only repeat local runs diverge, which is
+exactly what a design iteration loop creates. Fixed in `b9dde45`.
+
+**2. A selector the migration broke.** `getByTestId('benchmark-chart').locator('svg')`
+resolved to one SVG before Stage 2 and to **six** after, because the new legend
+carries marker glyphs and published-band swatches as decorative SVGs inside the
+same section. Tightened to `locator('svg[role="img"]')` — the plot's own role,
+with the five swatches `aria-hidden`. A **tighter** assertion, not a weaker one.
+
+**One honest entry rather than a quiet omission:** an intermediate `cargo test` run
+reported 115 passed / 1 failed, and the immediate re-run was fully green
+(153 passed, 0 failed). Most probable cause is load — three projects were running
+E2E concurrently on this machine. Recorded because a single unreproduced failure is
+evidence, not noise, and hiding it would make the next one harder to trust.
+
 ## Stage 3 readiness
 
 - Slot: **#3/5**, `state: waiting`, `needs: msg_b9c4aa00-82ab-4d09-b635-baa6f11662f0_1`

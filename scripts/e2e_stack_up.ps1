@@ -116,8 +116,8 @@ Write-Host "Forensics started (PID $($forensicsProc.Id))." -ForegroundColor Gray
 # 3. Record PIDs so teardown can remove exactly these background jobs.
 # ---------------------------------------------------------------------------
 $pidsJson = $pids | ConvertTo-Json -Depth 5
-Set-Content -Path (Join-Path $dataDir 'e2e-pids.json') -Value $pidsJson -Encoding UTF8
-Write-Host "Wrote PIDs to data/e2e-pids.json" -ForegroundColor Gray
+Set-Content -Path (Join-Path $dataDir "e2e-pids-$ledgerPort-$forensicsPort.json") -Value $pidsJson -Encoding UTF8
+Write-Host "Wrote PIDs to data/e2e-pids-$ledgerPort-$forensicsPort.json" -ForegroundColor Gray
 
 # ---------------------------------------------------------------------------
 # 4. Wait up to 90s (2s interval) for BOTH /health endpoints -> status: ok.

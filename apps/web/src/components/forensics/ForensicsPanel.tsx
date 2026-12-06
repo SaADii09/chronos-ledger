@@ -158,7 +158,7 @@ export function ForensicsPanel() {
               const v = Number(e.target.value);
               setNTransfers(Number.isNaN(v) ? nTransfers : v);
             }}
-            className="w-24 rounded-ledger border border-hairline-strong bg-surface px-2 py-2 font-mono text-xs text-ink focus:border-accent"
+            className="w-24 min-h-11 rounded-ledger border border-hairline-strong bg-surface px-2 py-2 font-mono text-xs text-ink focus:border-accent"
           />
           <button
             data-testid="forensics-sample-button"

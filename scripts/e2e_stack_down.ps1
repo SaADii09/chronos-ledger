@@ -13,7 +13,19 @@ $ProgressPreference = 'SilentlyContinue'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $repoRoot = Resolve-Path (Join-Path $scriptDir '..')
 $dataDir = Join-Path $repoRoot 'data'
-$pidsFile = Join-Path $dataDir 'e2e-pids.json'
+
+# Resolve the SAME port set the bring-up script used, so this teardown reads its
+# own PID file. The filename is port-scoped on purpose: a single shared
+# data/e2e-pids.json let one run's teardown Stop-Process every PID the file
+# happened to contain, which is how an overlapping or concurrent E2E run silently
+# killed another run's ledger mid-suite. Per-run files make that impossible.
+$ledgerPort = $env:LEDGER_PORT
+if (-not $ledgerPort) { $ledgerPort = 8180 }
+$forensicsPort = $env:FORENSICS_PORT
+if (-not $forensicsPort) { $forensicsPort = 8181 }
+$webPort = $env:WEB_PORT
+if (-not $webPort) { $webPort = 3180 }
+$pidsFile = Join-Path $dataDir "e2e-pids-$ledgerPort-$forensicsPort.json"
 
 $ports = @(8180, 8181, 3180)
 

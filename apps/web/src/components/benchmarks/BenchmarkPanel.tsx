@@ -94,7 +94,7 @@ export function BenchmarkPanel({ result }: BenchmarkPanelProps) {
         <fieldset className="flex items-center gap-2">
           <legend className="section-label">Workload</legend>
           {(["uniform", "zipfian_skew"] as Workload[]).map((w) => (
-            <label key={w} className="inline-flex items-center gap-1.5 cursor-pointer select-none text-sm text-ink">
+            <label key={w} className="inline-flex min-h-11 items-center gap-1.5 cursor-pointer select-none px-1 text-sm text-ink">
               <input
                 type="radio"
                 name="bench-workload"
@@ -110,7 +110,7 @@ export function BenchmarkPanel({ result }: BenchmarkPanelProps) {
         <fieldset className="flex items-center gap-2 ml-4">
           <legend className="section-label">Series</legend>
           {MODE_OPTIONS.map((m) => (
-            <label key={m.value} className="inline-flex items-center gap-1.5 cursor-pointer select-none text-sm text-ink">
+            <label key={m.value} className="inline-flex min-h-11 items-center gap-1.5 cursor-pointer select-none px-1 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={modes.has(m.value)}
