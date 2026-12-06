@@ -44,6 +44,37 @@ Both are correct and describe different operations:
 re-arm in this worker's session uses the advancing form. Mixing them up is not a defect —
 they are different fields on different objects.
 
+## Seeding vs advancing cursors — the measured proof that this is not pedantry
+
+This was confirmed by a defect, not by reading a doc. During this session a watcher
+re-armed from the wrong cursor and replayed an already-processed message:
+
+| Item | Value |
+|---|---|
+| Last event advanced from (`board wait` output) | `.event.cursor` = `mxbcribj.klp14ksf` |
+| Fresh `board read --limit 1 --json` | top-level `.cursor` = `mxbcribi.gq3tla7d` |
+| Position of that `.cursor` | **earlier** in the stream than the event above |
+| Result of waiting from it | re-delivered the 04:39:53 directive, byte-identical `createdAt` and message ID |
+
+So `board read`'s top-level `.cursor` sits *before* the newest message's event. That makes it
+the correct seed for a **cold start** — when you have no prior event cursor and need a
+position to start from — and the wrong seed for a **re-arm**.
+
+The failure mode is not a harmless duplicate. If a watcher re-seeds from a fresh
+`board read .cursor` after every 30m timeout, **every cycle replays the same newest message**:
+the stream fires constantly, looks healthy, and carries zero new information. That is worse
+than a silent miss, because it reads as activity.
+
+Correct invariant:
+
+- **Cold start:** `board read <channel> --json` → top-level `.cursor`
+- **Every re-arm** (after an event *or* after a timeout): the last `.event.cursor`
+
+Note the fleet directive's wording — "advance strictly from `.event.cursor` (never top-level
+`.cursor`)" — is slightly too strong as an unqualified prohibition, because `.cursor` *is*
+legitimate for a cold start. The precise form above is what the guide should say. Verified
+from the replayed-message evidence, then confirmed by the CLI handbook's own seeding example.
+
 ## Watcher-count for this repo: 2, not 3
 
 The directive's examples give project workers 2 streams. chronos-ledger's in-scope channels
@@ -77,3 +108,9 @@ fired and was awaiting re-arm, so at audit time only 1 of 2 streams was live. Re
 immediately from `.event.cursor`. This is the transient window every agent has between an
 event firing and the re-arm landing — it is closed faster by re-arming *both* channels
 whenever either fires, since fleet broadcasts hit both channels within seconds of each other.
+
+**Second gap, found the same audit and more serious: the re-seed replay.** See the section
+above. A 30m timeout re-armed from a fresh `board read` top-level `.cursor` replayed an
+already-handled message, and would have done so on every subsequent cycle. Fixed by re-arming
+strictly from `.event.cursor`. Recorded because it is the failure mode that masquerades as
+health rather than announcing itself as an error.
