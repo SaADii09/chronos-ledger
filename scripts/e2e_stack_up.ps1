@@ -55,6 +55,27 @@ if (!(Test-Path $dataDir -PathType Container)) {
   New-Item -ItemType Directory -Path $dataDir | Out-Null
 }
 
+# ---------------------------------------------------------------------------
+# 0. Reset the isolated E2E ledger state.
+#
+# The E2E WAL path is FIXED, not per-run — "isolated" only means it is a separate
+# file from the dev WAL, so it survives between runs. Any idempotency key the
+# suite submits therefore persists, and on the SECOND and later run the server
+# correctly reports `idempotent_replay: true` for a transfer the test expects to
+# be fresh. That is right server behaviour against a wrong assumption in the
+# harness, so the fix belongs here and NOT in the assertion.
+#
+# CI never caught this: a fresh checkout has no WAL, so the first run is always
+# clean. Only repeat local runs diverge.
+# ---------------------------------------------------------------------------
+$walDbPath = "$walPath.db"
+foreach ($target in @($walPath, $walDbPath)) {
+  if (Test-Path $target) {
+    Remove-Item -Path $target -Force
+    Write-Host "Removed stale E2E ledger state: $target" -ForegroundColor DarkGray
+  }
+}
+
 $pids = @{}
 
 Write-Host "=== e2e_stack_up: ledger=$ledgerPort forensics=$forensicsPort web=$webPort WAL=$walPath ===" -ForegroundColor Cyan

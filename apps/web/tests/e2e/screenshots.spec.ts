@@ -181,7 +181,15 @@ test.describe('screenshots', () => {
     await waitForHealthyBackends();
     await page.goto('/');
 
-    await expect(page.getByTestId('benchmark-chart').locator('svg')).toBeVisible();
+    // The plot SVG carries role="img"; the legend's marker glyphs and the
+    // published-band swatches are aria-hidden decorative SVGs inside the same
+    // section. Select the plot explicitly — a bare `locator('svg')` resolved to
+    // six elements once the legend gained marker shapes, and strict mode
+    // rejected the ambiguity. This is a TIGHTER assertion, not a weaker one:
+    // it pins the chart plot itself rather than "some svg somewhere".
+    await expect(
+      page.getByTestId('benchmark-chart').locator('svg[role="img"]'),
+    ).toBeVisible();
     await expect(page.getByTestId('benchmark-reference-legend')).toBeVisible();
     await page.screenshot({ path: shot('07-benchmarks.png'), fullPage: true });
   });

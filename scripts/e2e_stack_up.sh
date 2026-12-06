@@ -47,6 +47,26 @@ export CHRONOS_DB_MODE="${DB_MODE}"
 
 mkdir -p "${DATA_DIR}"
 
+# ---------------------------------------------------------------------------
+# 0. Reset the isolated E2E ledger state.
+#
+# The E2E WAL path is FIXED, not per-run — "isolated" only means it is a separate
+# file from the dev WAL, so it survives between runs. Any idempotency key the
+# suite submits therefore persists, and on the SECOND and later run the server
+# correctly reports `idempotent_replay: true` for a transfer the test expects to
+# be fresh. That is right server behaviour against a wrong assumption in the
+# harness, so the fix belongs here and NOT in the assertion.
+#
+# CI never caught this: a fresh checkout has no WAL, so the first run is always
+# clean. Only repeat local runs diverge.
+# ---------------------------------------------------------------------------
+for wal_target in "${WAL_PATH}" "${WAL_PATH}.db"; do
+  if [[ -e "${wal_target}" ]]; then
+    rm -f "${wal_target}"
+    echo "Removed stale E2E ledger state: ${wal_target}"
+  fi
+done
+
 declare -A PIDS
 
 echo "=== e2e_stack_up: ledger=${LEDGER_PORT} forensics=${FORENSICS_PORT} web=${WEB_PORT} WAL=${WAL_PATH} ==="
