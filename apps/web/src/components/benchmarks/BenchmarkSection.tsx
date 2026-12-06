@@ -15,20 +15,20 @@ export async function BenchmarkSection() {
 
   return (
     <div>
-      <h2 className="text-lg font-semibold text-slate-900">
+      <h2 className="text-lg font-semibold text-ink">
         Benchmark Visualization
       </h2>
       {!result.ok ? (
         <div
-          className="mt-2 rounded-md border border-red-200 bg-red-50 p-4"
+          className="mt-2 rounded-ledger border border-danger bg-danger-quiet p-4"
           role="alert"
           aria-live="polite"
         >
-          <h3 className="text-sm font-semibold text-red-900 uppercase tracking-wider mb-1">
+          <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-danger mb-1">
             Benchmark data unavailable
           </h3>
-          <p className="text-sm text-red-800 whitespace-pre-wrap">{result.reason}</p>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="text-sm text-ink whitespace-pre-wrap">{result.reason}</p>
+          <p className="mt-2 text-xs text-ink-muted">
             No chart is rendered because the committed benchmark data could not be loaded.
             No synthetic numbers are substituted.
           </p>

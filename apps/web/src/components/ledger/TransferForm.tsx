@@ -84,13 +84,13 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
     <form
       data-testid="transfer-form"
       onSubmit={handleSubmit}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm space-y-3"
+      className="rounded-ledger border border-hairline bg-surface p-4 space-y-3"
     >
-      <h3 className="text-sm font-semibold text-slate-900">Submit transfer</h3>
+      <h3 className="text-sm font-semibold text-ink">Submit transfer</h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div>
-          <label htmlFor="transfer-form-debit" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="transfer-form-debit" className="mb-1 block section-label">
             Debit account ID
           </label>
           <input
@@ -99,12 +99,12 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
             required
             value={form.debit_account_id}
             onChange={(e) => handleChange("debit_account_id", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           />
         </div>
         <div>
-          <label htmlFor="transfer-form-credit" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="transfer-form-credit" className="mb-1 block section-label">
             Credit account ID
           </label>
           <input
@@ -113,12 +113,12 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
             required
             value={form.credit_account_id}
             onChange={(e) => handleChange("credit_account_id", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           />
         </div>
         <div>
-          <label htmlFor="transfer-form-amount" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="transfer-form-amount" className="mb-1 block section-label">
             Amount (minor units)
           </label>
           <input
@@ -129,12 +129,12 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
             required
             value={form.amount_minor === 0 ? "" : String(form.amount_minor)}
             onChange={(e) => handleAmountChange(e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           />
         </div>
         <div>
-          <label htmlFor="transfer-form-currency" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="transfer-form-currency" className="mb-1 block section-label">
             Currency
           </label>
           <select
@@ -142,7 +142,7 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
             name="currency"
             value={form.currency}
             onChange={(e) => handleChange("currency", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           >
             {CURRENCIES.map((currency) => (
@@ -155,7 +155,7 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
       </div>
 
       <div>
-        <label htmlFor="transfer-form-idempotency-key" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="transfer-form-idempotency-key" className="mb-1 block section-label">
           Idempotency key (8–128 chars, in body)
         </label>
         <div className="flex gap-2">
@@ -167,50 +167,62 @@ export function TransferForm({ onSuccess }: TransferFormProps) {
             maxLength={128}
             value={form.idempotency_key}
             onChange={(e) => handleKeyChange(e.target.value)}
-            className="flex-1 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="flex-1 min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           />
           <button
             type="button"
             onClick={resetKey}
             disabled={submitting}
-            className="rounded-md border border-slate-300 bg-slate-100 px-3 py-2 text-sm text-slate-700 hover:bg-slate-200 disabled:opacity-60 focus:outline-none"
+            className="inline-flex min-h-11 items-center justify-center rounded-ledger border border-hairline bg-surface px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:border-hairline-strong hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-60"
           >
             New default
           </button>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
-          Deterministic default: {form.idempotency_key}
+        <p className="mt-1 text-xs text-ink-subtle">
+          Deterministic default: <span className="font-mono">{form.idempotency_key}</span>
         </p>
       </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Transferring…" : "Submit transfer"}
       </button>
 
       {response ? (
         <div
-          className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3"
+          className="mt-3 rounded-ledger border border-info bg-info-quiet p-3"
           role="status"
           aria-live="polite"
         >
-          <h4 className="text-xs font-semibold text-blue-900 uppercase tracking-wider mb-1">
+          <h4 className="section-label text-info mb-1">
             Response (POST /v1/transfers)
           </h4>
-          <pre className="text-xs text-blue-800 break-all whitespace-pre-wrap">{response}</pre>
+          <pre className="text-xs text-info break-all whitespace-pre-wrap">{response}</pre>
         </div>
       ) : null}
 
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3" role="alert" aria-live="polite">
-          <h4 className="text-xs font-semibold text-red-900 uppercase tracking-wider mb-1">
+        <div
+          className="mt-3 rounded-ledger border border-danger bg-danger-quiet p-3"
+          role="alert"
+          aria-live="polite"
+        >
+          <h4 className="section-label text-danger mb-1">
             Error (POST /v1/transfers)
           </h4>
-          <pre className="text-xs text-red-800 break-all whitespace-pre-wrap">{error}</pre>
+          <p className="text-sm text-danger">
+            The ledger rejected this transfer. Expand technical detail for the raw response.
+          </p>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-xs font-medium text-danger">
+              Technical detail
+            </summary>
+            <pre className="mt-2 text-xs text-danger break-all whitespace-pre-wrap">{error}</pre>
+          </details>
         </div>
       ) : null}
     </form>

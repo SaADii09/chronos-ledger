@@ -33,6 +33,41 @@ const WIDTH = 760;
 const HEIGHT = 360;
 const POINT_R = 5;
 
+/**
+ * Measured-series visuals. Hue comes from design tokens (via var()) so light
+ * and dark themes both hold; every mode ALSO gets a distinct marker shape so
+ * the plot survives greyscale printing and colour-vision deficiency. Measured
+ * marks are solid; reference bands are dashed quiet hairlines (see refStyle).
+ */
+type MarkerShape = "circle" | "square" | "diamond";
+
+interface SeriesVisual {
+  hue: string;
+  marker: MarkerShape;
+  label: string;
+}
+
+function seriesStyle(mode: string): SeriesVisual {
+  const styles: Record<string, SeriesVisual> = {
+    mode_a: { hue: "var(--color-ink-subtle)", marker: "circle", label: "Mode A (naive row-lock)" },
+    mode_b: { hue: "var(--color-accent)", marker: "square", label: "Mode B (single-transfer WAL)" },
+    mode_c: { hue: "var(--color-ok)", marker: "diamond", label: "Mode C (group-commit WAL)" },
+  };
+  return styles[mode] ?? { hue: "var(--color-ink-muted)", marker: "circle", label: mode };
+}
+
+/**
+ * Published-reference band visuals. Kept in a separate register from measured
+ * series: dashed hairline edges + a whisper tint, never solid marks, so
+ * "published" and "measured" are separable at a glance and in greyscale
+ * (each band also has its own dash pattern, not only its own hue).
+ */
+function refStyle(key: string): { label: string; hue: string; dash: string } {
+  return key === "postgres"
+    ? { label: "PostgreSQL reference", hue: "var(--color-info)", dash: "4 3" }
+    : { label: "TigerBeetle reference", hue: "var(--color-danger)", dash: "7 3 1.5 3" };
+}
+
 function formatTps(v: number): string {
   return v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
@@ -100,8 +135,12 @@ export function BenchmarkChart({
   const handleMouseMove = useCallback(
     (ev: React.MouseEvent<SVGSVGElement>) => {
       const rect = ev.currentTarget.getBoundingClientRect();
-      const mx = ev.clientX - rect.left;
-      const my = ev.clientY - rect.top;
+      // The SVG scales with its container (viewBox + w-full). Convert pointer
+      // coordinates from rendered pixels back into authored viewBox units so
+      // the nearest-point hit-test stays exact at any rendered width.
+      const scale = rect.width / WIDTH || 1;
+      const mx = (ev.clientX - rect.left) / scale;
+      const my = (ev.clientY - rect.top) / scale;
       let best: { point: ChartPoint; series: Series; dist: number } | null = null;
       for (const s of geometry.series) {
         for (const p of s.points) {
@@ -135,225 +174,261 @@ export function BenchmarkChart({
     return { key, y, height, band };
   });
 
+  const hoverStyle = hover ? seriesStyle(hover.series.mode) : null;
+
   return (
     <section
       data-testid="benchmark-chart"
       aria-label="Benchmark visualization"
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-ledger border border-hairline bg-surface p-5"
     >
-      <div className="flex items-center justify-between gap-2 mb-3">
-        <h3 className="text-sm font-semibold text-slate-900">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+        <h3 className="text-sm font-semibold text-ink">
           Measured TPS vs published reference — {workloadLabel}
         </h3>
-        <p className="text-xs text-slate-500 font-mono">
+        <p className="text-xs text-ink-subtle font-mono">
           run_id: {runId} · {dbBackendLabel}
         </p>
       </div>
 
-      <svg
-        width={WIDTH}
-        height={HEIGHT}
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-labelledby="benchmark-chart-title"
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        className="block"
+      {/* Width-constrained, scrollable on narrow viewports: the SVG keeps a
+          640px floor and scales via viewBox above it, so it never clips — it
+          either scales down to fit or pans with the visible affordance below. */}
+      <div
+        className="ledger-rule mt-1 overflow-x-auto"
+        role="region"
+        aria-label="Benchmark plot (pannable on narrow screens)"
+        tabIndex={0}
       >
-        <title id="benchmark-chart-title">{`Measured TPS by concurrency (${workloadLabel}) with PostgreSQL and TigerBeetle reference bands.`}</title>
+        <svg
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          role="img"
+          aria-labelledby="benchmark-chart-title"
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          className="block h-auto w-full min-w-[640px] max-w-none"
+        >
+          <title id="benchmark-chart-title">{`Measured TPS by concurrency (${workloadLabel}) with PostgreSQL and TigerBeetle reference bands.`}</title>
 
-        {/* Reference bands (drawn first, behind measured points). */}
-        {bandRects.map(({ key, y, height, band }) => {
-          const color = key === "postgres" ? "#eab308" : "#ef4444";
-          const label = key === "postgres" ? "PostgreSQL reference" : "TigerBeetle reference";
-          const bandLabel = formatBandLabel(band.low, band.high, band.openEnded);
-          return (
-            <g key={key} className="reference-band">
-              <rect
-                x={MARGIN.left}
-                y={y}
-                width={plotW}
-                height={height}
-                fill={color}
-                fillOpacity={0.08}
-                stroke={color}
-                strokeWidth={1.5}
-                strokeDasharray="6 4"
-                className="hover:cursor-default"
-              />
-              {/* Hatch lines across the band for visual distinction from measured series. */}
-              {Array.from({ length: Math.max(2, Math.floor(plotW / 40)) }).map((_, i) => {
-                const hx = MARGIN.left + (i / Math.max(1, Math.floor(plotW / 40) - 1 || 1)) * plotW;
-                return (
-                  <line
-                    key={`hatch-${key}-${i}`}
-                    x1={hx}
-                    y1={y}
-                    x2={hx}
-                    y2={y + height}
-                    stroke={color}
-                    strokeWidth={1}
-                    strokeOpacity={0.35}
-                  />
-                );
-              })}
-              <text
-                x={MARGIN.left + 6}
-                y={y + Math.min(height, 14) > 12 ? y + 14 : y + height - 4}
-                fill={color}
-                fillOpacity={0.9}
-                fontSize="10"
-                fontWeight="600"
-                className="pointer-events-none"
-              >
-                {label} {bandLabel}{band.openEnded ? " (open-ended +)" : ""}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Measured series: points + stdev error bars. */}
-        {geometry.series.map((s) => {
-          const style = seriesStyle(s.mode);
-          return (
-            <g key={s.mode} className="measured-series">
-              {s.points.map((p) => {
-                const cx = MARGIN.left + p.x * plotW;
-                const cy = MARGIN.top + p.y * plotH;
-                const errPx = (p.errorBarHalf / ((yDomain.max - yDomain.min) || 1)) * plotH;
-                const isHovered = hover?.series.mode === s.mode && hover?.point === p;
-                return (
-                  <g
-                    key={`${s.mode}-${p.concurrency}`}
-                    role="button"
-                    tabIndex={-1}
-                    onMouseMove={() => setHover({ point: p, series: s })}
-                    onMouseLeave={() => setHover(null)}
-                    className="cursor-pointer"
-                  >
-                    <line
-                      x1={cx}
-                      y1={Math.max(MARGIN.top, cy - errPx)}
-                      x2={cx}
-                      y2={Math.min(HEIGHT - MARGIN.bottom, cy + errPx)}
-                      stroke={style.color}
-                      strokeWidth={2}
-                      strokeOpacity={0.55}
-                      className="pointer-events-none"
-                    />
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={POINT_R}
-                      fill={isHovered ? "#ffffff" : style.color}
-                      stroke={style.color}
-                      strokeWidth={isHovered ? 2.5 : 1.5}
-                      className="pointer-events-none"
-                    />
-                  </g>
-                );
-              })}
-            </g>
-          );
-        })}
-
-        {/* X axis: concurrency categories. */}
-        <g transform={`translate(0, ${HEIGHT - MARGIN.bottom})`}>
-          {xCategories.map((c) => {
-            const x = xFor(c);
+          {/* Reference bands (drawn first, behind measured points): dashed
+              hairline edges in a quiet register, visually separate from the
+              solid measured marks. */}
+          {bandRects.map(({ key, y, height, band }) => {
+            const ref = refStyle(key);
+            const bandLabel = formatBandLabel(band.low, band.high, band.openEnded);
             return (
-              <g key={c} className="axis-tick">
-                <line
-                  x1={x}
-                  y1={0}
-                  x2={x}
-                  y2={6}
-                  stroke="#94a3b8"
-                  strokeWidth={1}
-                  className="pointer-events-none"
+              <g key={key} className="reference-band">
+                <rect
+                  x={MARGIN.left}
+                  y={y}
+                  width={plotW}
+                  height={height}
+                  style={{ fill: ref.hue }}
+                  fillOpacity={0.05}
+                  stroke="none"
                 />
-                <text
-                  x={x}
-                  y={20}
-                  textAnchor="middle"
-                  fill="#475569"
-                  fontSize="11"
-                  className="pointer-events-none"
-                >
-                  {formatNum(c)}
-                </text>
-              </g>
-            );
-          })}
-          <text
-            x={MARGIN.left + plotW / 2}
-            y={MARGIN.bottom - 8}
-            textAnchor="middle"
-            fill="#475569"
-            fontSize="12"
-            fontWeight="600"
-            className="pointer-events-none"
-          >
-            Concurrency
-          </text>
-        </g>
-
-        {/* Y axis: TPS ticks. */}
-        <g transform={`translate(${MARGIN.left}, 0)`}>
-          {yTicks().map((tick) => {
-            const y = yFor(tick);
-            return (
-              <g key={tick} className="axis-tick">
                 <line
-                  x1={-6}
+                  x1={MARGIN.left}
                   y1={y}
-                  x2={0}
+                  x2={MARGIN.left + plotW}
                   y2={y}
-                  stroke="#94a3b8"
+                  style={{ stroke: ref.hue }}
                   strokeWidth={1}
-                  className="pointer-events-none"
+                  strokeDasharray={ref.dash}
+                />
+                <line
+                  x1={MARGIN.left}
+                  y1={y + height}
+                  x2={MARGIN.left + plotW}
+                  y2={y + height}
+                  style={{ stroke: ref.hue }}
+                  strokeWidth={1}
+                  strokeDasharray={ref.dash}
                 />
                 <text
-                  x={-10}
-                  y={y + 4}
-                  textAnchor="end"
-                  fill="#475569"
+                  x={MARGIN.left + 6}
+                  y={y + Math.min(height, 14) > 12 ? y + 14 : y + height - 4}
+                  style={{ fill: ref.hue }}
                   fontSize="10"
-                  className="pointer-events-none"
+                  className="font-mono pointer-events-none"
                 >
-                  {formatTps(tick)}
+                  {ref.label} {bandLabel}
+                  {band.openEnded ? " (open-ended +)" : ""}
                 </text>
               </g>
             );
           })}
-          <text
-            x={-MARGIN.left / 2}
-            y={MARGIN.top + plotH / 2}
-            transform="rotate(-90)"
-            textAnchor="middle"
-            fill="#475569"
-            fontSize="12"
-            fontWeight="600"
-            className="pointer-events-none"
-          >
-            TPS (mean)
-          </text>
-        </g>
-      </svg>
 
-      {/* Legend: separates measured from published reference. */}
-      <div className="mt-4 flex flex-wrap items-center gap-4 text-xs">
-        <div className="flex flex-wrap gap-3">
-          <span className="font-semibold text-slate-700">ChronosLedger measured:</span>
+          {/* Measured series: solid markers + stdev error bars, one distinct
+              marker shape per mode (circle / square / diamond) as well as hue. */}
           {geometry.series.map((s) => {
             const style = seriesStyle(s.mode);
             return (
-              <span key={s.mode} className="flex items-center gap-1.5">
-                <span
-                  className="inline-block w-3 h-3 rounded-full"
-                  style={{ backgroundColor: style.color }}
-                  aria-hidden="true"
-                />
+              <g key={s.mode} className="measured-series">
+                {s.points.map((p) => {
+                  const cx = MARGIN.left + p.x * plotW;
+                  const cy = MARGIN.top + p.y * plotH;
+                  const errPx = (p.errorBarHalf / ((yDomain.max - yDomain.min) || 1)) * plotH;
+                  const isHovered = hover?.series.mode === s.mode && hover?.point === p;
+                  const markerFill = { fill: isHovered ? "var(--color-surface)" : style.hue, stroke: style.hue };
+                  const markerStroke = isHovered ? 2.5 : 1.5;
+                  return (
+                    <g
+                      key={`${s.mode}-${p.concurrency}`}
+                      role="button"
+                      tabIndex={-1}
+                      onMouseMove={() => setHover({ point: p, series: s })}
+                      onMouseLeave={() => setHover(null)}
+                      className="cursor-pointer"
+                    >
+                      <line
+                        x1={cx}
+                        y1={Math.max(MARGIN.top, cy - errPx)}
+                        x2={cx}
+                        y2={Math.min(HEIGHT - MARGIN.bottom, cy + errPx)}
+                        style={{ stroke: style.hue }}
+                        strokeWidth={1.5}
+                        strokeOpacity={0.75}
+                        className="pointer-events-none"
+                      />
+                      {style.marker === "square" ? (
+                        <rect
+                          x={cx - 4.5}
+                          y={cy - 4.5}
+                          width={9}
+                          height={9}
+                          style={markerFill}
+                          strokeWidth={markerStroke}
+                          className="pointer-events-none"
+                        />
+                      ) : style.marker === "diamond" ? (
+                        <rect
+                          x={cx - 4.5}
+                          y={cy - 4.5}
+                          width={9}
+                          height={9}
+                          transform={`rotate(45 ${cx} ${cy})`}
+                          style={markerFill}
+                          strokeWidth={markerStroke}
+                          className="pointer-events-none"
+                        />
+                      ) : (
+                        <circle
+                          cx={cx}
+                          cy={cy}
+                          r={POINT_R}
+                          style={markerFill}
+                          strokeWidth={markerStroke}
+                          className="pointer-events-none"
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+
+          {/* X axis: concurrency categories. */}
+          <g transform={`translate(0, ${HEIGHT - MARGIN.bottom})`}>
+            {xCategories.map((c) => {
+              const x = xFor(c);
+              return (
+                <g key={c} className="axis-tick">
+                  <line
+                    x1={x}
+                    y1={0}
+                    x2={x}
+                    y2={6}
+                    style={{ stroke: "var(--color-hairline-strong)" }}
+                    strokeWidth={1}
+                    className="pointer-events-none"
+                  />
+                  <text
+                    x={x}
+                    y={20}
+                    textAnchor="middle"
+                    fontSize="11"
+                    style={{ fill: "var(--color-ink-muted)" }}
+                    className="font-mono pointer-events-none"
+                  >
+                    {formatNum(c)}
+                  </text>
+                </g>
+              );
+            })}
+            <text
+              x={MARGIN.left + plotW / 2}
+              y={MARGIN.bottom - 8}
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="600"
+              style={{ fill: "var(--color-ink-muted)" }}
+              className="pointer-events-none"
+            >
+              Concurrency
+            </text>
+          </g>
+
+          {/* Y axis: TPS ticks. */}
+          <g transform={`translate(${MARGIN.left}, 0)`}>
+            {yTicks().map((tick) => {
+              const y = yFor(tick);
+              return (
+                <g key={tick} className="axis-tick">
+                  <line
+                    x1={-6}
+                    y1={y}
+                    x2={0}
+                    y2={y}
+                    style={{ stroke: "var(--color-hairline-strong)" }}
+                    strokeWidth={1}
+                    className="pointer-events-none"
+                  />
+                  <text
+                    x={-10}
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="10"
+                    style={{ fill: "var(--color-ink-muted)" }}
+                    className="font-mono pointer-events-none"
+                  >
+                    {formatTps(tick)}
+                  </text>
+                </g>
+              );
+            })}
+            <text
+              x={-MARGIN.left / 2}
+              y={MARGIN.top + plotH / 2}
+              transform="rotate(-90)"
+              textAnchor="middle"
+              fontSize="12"
+              fontWeight="600"
+              style={{ fill: "var(--color-ink-muted)" }}
+              className="pointer-events-none"
+            >
+              TPS (mean)
+            </text>
+          </g>
+        </svg>
+      </div>
+      {/* Visible pan affordance for the narrow viewports that scroll. */}
+      <p className="section-label mt-2 md:hidden" aria-hidden="true">
+        ← scroll to pan the full plot →
+      </p>
+
+      {/* Legend: separates measured from published reference. Measured markers
+          echo the chart's shapes; the reference legend is set in mono to mark
+          it as foreign, published data. */}
+      <div className="mt-4 flex flex-wrap items-center gap-4 text-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="section-label">ChronosLedger measured:</span>
+          {geometry.series.map((s) => {
+            const style = seriesStyle(s.mode);
+            return (
+              <span key={s.mode} className="flex items-center gap-1.5 text-ink-muted">
+                <MarkerGlyph shape={style.marker} hue={style.hue} size={12} />
                 {s.label}
               </span>
             );
@@ -361,23 +436,25 @@ export function BenchmarkChart({
         </div>
         <div
           data-testid="benchmark-reference-legend"
-          className="flex flex-wrap gap-3 border-l border-slate-200 pl-4"
+          className="ledger-spine flex flex-wrap gap-3 pl-4"
         >
-          <span className="font-semibold text-slate-700">Published reference:</span>
+          <span className="section-label">Published reference:</span>
           {refBands.map(({ key, band }) => {
-            const color = key === "postgres" ? "#eab308" : "#ef4444";
-            const label = key === "postgres" ? "PostgreSQL reference" : "TigerBeetle reference";
+            const ref = refStyle(key);
             return (
-              <span key={key} className="flex items-center gap-1.5">
-                <span
-                  className="inline-block w-3 h-3"
-                  style={{
-                    backgroundColor: color,
-                    border: "1px dashed rgba(0,0,0,0.35)",
-                  }}
-                  aria-hidden="true"
-                />
-                {label} {formatBandLabel(band.low, band.high, band.openEnded)}
+              <span key={key} className="flex items-center gap-1.5 font-mono text-ink-muted">
+                <svg width={16} height={10} aria-hidden="true">
+                  <line
+                    x1={0}
+                    y1={5}
+                    x2={16}
+                    y2={5}
+                    style={{ stroke: ref.hue }}
+                    strokeWidth={1.5}
+                    strokeDasharray={ref.dash}
+                  />
+                </svg>
+                {ref.label} {formatBandLabel(band.low, band.high, band.openEnded)}
               </span>
             );
           })}
@@ -385,82 +462,78 @@ export function BenchmarkChart({
       </div>
 
       {/* Caption attributing the reference source verbatim. */}
-      <p className="mt-3 text-xs text-slate-500">
+      <p className="mt-3 text-xs text-ink-subtle">
         Reference bands: {referenceSource}.
       </p>
 
-      {/* Tooltip: full cell metadata. */}
-      {hover && (
-        <div
-          className="absolute z-20 rounded-md border border-slate-200 bg-white p-3 text-xs shadow-lg pointer-events-none"
-          style={{
-            left:
-              (MARGIN.left + hover.point.x * plotW + 10) /
-                WIDTH > 0.55
-                ? undefined
-                : MARGIN.left + hover.point.x * plotW + 10,
-            right:
-              (MARGIN.left + hover.point.x * plotW + 10) /
-                WIDTH > 0.55
-                ? 10
-                : undefined,
-            top: MARGIN.top + hover.point.y * plotH - 60,
-          }}
-        >
-          <div className="font-semibold text-slate-900 mb-1">
+      {/* Hover readout: an in-flow ledger line (no floating tooltip) so it can
+          never clip or drift on scaled/scrolling viewports. Same metadata as
+          before; figures are mono and tabular so columns align. */}
+      {hover && hoverStyle && (
+        <div className="ledger-rule mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-3 font-mono text-xs text-ink-muted">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+            <MarkerGlyph shape={hoverStyle.marker} hue={hoverStyle.hue} size={10} />
             {hover.series.label} · concurrency {formatNum(hover.point.concurrency)}
-          </div>
-          <dl className="space-y-1 text-slate-600">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Workload</dt>
-              <dd>{hover.point.workload}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Mode</dt>
-              <dd>{hover.point.mode}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Runs</dt>
-              <dd>{formatNum(hover.point.runs)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Errors</dt>
-              <dd>{formatNum(hover.point.errors)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Transfers</dt>
-              <dd>{formatNum(hover.point.transfers)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">TPS mean</dt>
-              <dd className="font-mono">{formatTps(hover.point.tpsMean)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">TPS stdev</dt>
-              <dd className="font-mono">±{formatTps(hover.point.tpsStdev)}</dd>
-            </div>
-            {hover.point.batchConfig && (
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Batch config</dt>
-                <dd className="text-slate-500 truncate max-w-[140px]">
-                  {JSON.stringify(hover.point.batchConfig)}
-                </dd>
-              </div>
-            )}
-          </dl>
+          </span>
+          <span>workload {hover.point.workload}</span>
+          <span>mode {hover.point.mode}</span>
+          <span>runs {formatNum(hover.point.runs)}</span>
+          <span>errors {formatNum(hover.point.errors)}</span>
+          <span>transfers {formatNum(hover.point.transfers)}</span>
+          <span>
+            TPS mean <span className="text-ink">{formatTps(hover.point.tpsMean)}</span>
+          </span>
+          <span>
+            TPS stdev <span className="text-ink">±{formatTps(hover.point.tpsStdev)}</span>
+          </span>
+          {hover.point.batchConfig && (
+            <span className="max-w-[240px] truncate">
+              batch {JSON.stringify(hover.point.batchConfig)}
+            </span>
+          )}
         </div>
       )}
     </section>
   );
 }
 
-function seriesStyle(mode: string): { color: string; label: string } {
-  const styles: Record<string, { color: string; label: string }> = {
-    mode_a: { color: "#94a3b8", label: "Mode A (naive row-lock)" },
-    mode_b: { color: "#3b82f6", label: "Mode B (single-transfer WAL)" },
-    mode_c: { color: "#22c55e", label: "Mode C (group-commit WAL)" },
-  };
-  return styles[mode] ?? { color: "#64748b", label: mode };
+/** Small legend/readout glyph echoing the in-chart marker shape. */
+function MarkerGlyph({
+  shape,
+  hue,
+  size,
+}: {
+  shape: MarkerShape;
+  hue: string;
+  size: number;
+}) {
+  const half = size / 2;
+  if (shape === "square") {
+    return (
+      <svg width={size} height={size} aria-hidden="true" className="shrink-0">
+        <rect x={1.5} y={1.5} width={size - 3} height={size - 3} style={{ fill: hue }} />
+      </svg>
+    );
+  }
+  if (shape === "diamond") {
+    return (
+      <svg width={size} height={size} aria-hidden="true" className="shrink-0">
+        <rect
+          x={1.5}
+          y={1.5}
+          width={size - 3}
+          height={size - 3}
+          transform={`rotate(45 ${half} ${half})`}
+          style={{ fill: hue }}
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg width={size} height={size} aria-hidden="true" className="shrink-0">
+      <circle cx={half} cy={half} r={half - 1.5} style={{ fill: hue }} />
+    </svg>
+  );
 }
 
 function yTicks(): number[] {

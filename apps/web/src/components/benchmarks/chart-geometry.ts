@@ -54,11 +54,19 @@ interface YDomain {
   max: number;
 }
 
-/** Mode display label + color, deterministic per mode. */
+/**
+ * Mode display label + color, deterministic per mode.
+ *
+ * Task #23 Stage 2 note: this module is pure geometry and was left
+ * code-identical. The rendered palette (accent-family token hues plus
+ * per-mode marker shapes and reference-band dash patterns) lives in
+ * BenchmarkChart.tsx `seriesStyle()` / `refStyle()`, which supersede these
+ * legacy hex fallbacks at paint time — no value below reaches the SVG.
+ */
 const MODE_STYLE: Record<string, { label: string; color: string }> = {
-  mode_a: { label: "Mode A (naive row-lock)", color: "#94a3b8" }, // slate-400
-  mode_b: { label: "Mode B (single-transfer WAL)", color: "#3b82f6" }, // blue-500
-  mode_c: { label: "Mode C (group-commit WAL)", color: "#22c55e" }, // green-500
+  mode_a: { label: "Mode A (naive row-lock)", color: "#94a3b8" },
+  mode_b: { label: "Mode B (single-transfer WAL)", color: "#3b82f6" },
+  mode_c: { label: "Mode C (group-commit WAL)", color: "#22c55e" },
 };
 
 /**

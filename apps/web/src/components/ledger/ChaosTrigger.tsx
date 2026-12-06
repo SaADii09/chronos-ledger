@@ -224,22 +224,22 @@ export function ChaosTrigger() {
         data-testid={`chaos-result-${id}`}
         data-status-code={r.statusCode ?? ""}
         data-vector-status={r.status}
-        className="mb-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+        className="mb-3 rounded-ledger border border-hairline bg-surface p-3"
       >
         <div className="flex items-start justify-between gap-2 mb-1">
           <div>
-            <h4 className="text-xs font-semibold text-slate-900">{r.label}</h4>
-            <p className="text-xs text-slate-500">Expected: {r.expected}</p>
+            <h4 className="text-xs font-semibold text-ink">{r.label}</h4>
+            <p className="text-xs text-ink-subtle">Expected: {r.expected}</p>
           </div>
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-ledger border px-2.5 py-0.5 text-xs font-medium ${
               r.status === "idle"
-                ? "bg-amber-100 text-amber-800 border-amber-200"
+                ? "border-warn bg-warn-quiet text-warn"
                 : r.status === "running"
-                ? "bg-amber-100 text-amber-800 border-amber-200 animate-pulse"
+                ? "border-warn bg-warn-quiet text-warn animate-pulse"
                 : variant(r.statusCode) === "online"
-                ? "bg-green-100 text-green-800 border-green-200"
-                : "bg-red-100 text-red-800 border-red-200"
+                ? "border-ok bg-ok-quiet text-ok"
+                : "border-danger bg-danger-quiet text-danger"
             }`}
           >
             {r.status === "idle" ? "Queued" : r.status === "running" ? "Running…" : `${r.statusCode}`}
@@ -247,16 +247,16 @@ export function ChaosTrigger() {
         </div>
 
         {r.status === "running" ? (
-          <p className="text-xs text-slate-500">Submitting in order…</p>
+          <p className="text-xs text-ink-subtle">Submitting in order…</p>
         ) : r.status === "done" ? (
           <div className="mt-2" aria-live="polite">
             {r.detail.map((line, i) => (
-              <p key={i} className="text-xs text-slate-600 font-mono break-all whitespace-pre-wrap">
+              <p key={i} className="text-xs font-mono text-ink-muted break-all whitespace-pre-wrap">
                 {line}
               </p>
             ))}
             {isReplay && r.statusCode !== null && r.statusCode >= 200 && r.statusCode < 300 ? (
-              <p className="mt-1 text-xs font-semibold text-green-800">
+              <p className="mt-1 text-xs font-semibold text-ok">
                 Duplicate replay honored: same transfer_id returned.
               </p>
             ) : null}
@@ -270,11 +270,11 @@ export function ChaosTrigger() {
     <section
       data-testid="chaos-trigger"
       aria-label="Chaos Trigger"
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+      className="rounded-ledger border border-hairline bg-surface p-5"
     >
-      <h2 className="text-sm font-semibold text-slate-900 mb-3">Chaos Trigger — deterministic idempotency vectors</h2>
+      <h2 className="text-sm font-semibold text-ink mb-3">Chaos Trigger — deterministic idempotency vectors</h2>
 
-      <p className="text-xs text-slate-500 mb-3">
+      <p className="text-xs text-ink-muted mb-3">
         Vectors run in fixed order (a) → (b) → (c) → (d) with hardcoded keys
         {`chaos-dup-0001, chaos-conflict-0001, chaos-self-0001, chaos-funds-0001`}.
         Accounts {CHAOS_ACCT_A} (USER, 10,000 USD) and {CHAOS_ACCT_B} (USER, 0 USD)
@@ -283,10 +283,14 @@ export function ChaosTrigger() {
       </p>
 
       {seedError ? (
-        <div className="mb-3 rounded-md border border-red-200 bg-red-50 p-3" role="alert" aria-live="polite">
-          <p className="text-xs text-red-800 font-medium mb-1">Seed error (prerequisite failed):</p>
-          <pre className="text-xs text-red-700 break-all whitespace-pre-wrap">{seedError}</pre>
-          <p className="mt-1 text-xs text-red-600">
+        <div
+          className="mb-3 rounded-ledger border border-danger bg-danger-quiet p-3"
+          role="alert"
+          aria-live="polite"
+        >
+          <p className="text-xs font-medium text-danger mb-1">Seed error (prerequisite failed):</p>
+          <pre className="text-xs text-danger break-all whitespace-pre-wrap">{seedError}</pre>
+          <p className="mt-1 text-xs text-danger">
             Downstream vectors still render their real results rather than assuming success.
           </p>
         </div>
@@ -295,7 +299,7 @@ export function ChaosTrigger() {
       <button
         onClick={run}
         disabled={running}
-        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
       >
         {running ? "Running chaos sequence…" : "Run chaos sequence"}
       </button>

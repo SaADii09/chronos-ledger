@@ -71,13 +71,13 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
     <form
       data-testid="account-form"
       onSubmit={handleSubmit}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm space-y-3"
+      className="rounded-ledger border border-hairline bg-surface p-4 space-y-3"
     >
-      <h3 className="text-sm font-semibold text-slate-900">Create account</h3>
+      <h3 className="text-sm font-semibold text-ink">Create account</h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label htmlFor="account-form-account-id" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="account-form-account-id" className="mb-1 block section-label">
             Account ID
           </label>
           <input
@@ -86,12 +86,12 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
             required
             value={form.account_id}
             onChange={(e) => handleChange("account_id", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           />
         </div>
         <div>
-          <label htmlFor="account-form-currency" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="account-form-currency" className="mb-1 block section-label">
             Currency
           </label>
           <select
@@ -99,7 +99,7 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
             name="currency"
             value={form.currency}
             onChange={(e) => handleChange("currency", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           >
             {CURRENCIES.map((currency) => (
@@ -110,7 +110,7 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
           </select>
         </div>
         <div>
-          <label htmlFor="account-form-kind" className="block text-xs font-medium text-slate-700 mb-1">
+          <label htmlFor="account-form-kind" className="mb-1 block section-label">
             Kind
           </label>
           <select
@@ -118,7 +118,7 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
             name="kind"
             value={form.kind}
             onChange={(e) => handleChange("kind", e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+            className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
             disabled={submitting}
           >
             {KINDS.map((kind) => (
@@ -131,7 +131,7 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
       </div>
 
       <div>
-        <label htmlFor="account-form-balance-minor" className="block text-xs font-medium text-slate-700 mb-1">
+        <label htmlFor="account-form-balance-minor" className="mb-1 block section-label">
           Initial balance (minor units, optional)
         </label>
         <input
@@ -140,7 +140,7 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
           type="number"
           value={form.balance_minor === undefined ? "" : String(form.balance_minor)}
           onChange={(e) => handleBalanceChange(e.target.value)}
-          className="w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+          className="w-full min-h-11 rounded-ledger border border-hairline-strong bg-surface px-3 py-2.5 font-mono text-sm text-ink focus-visible:border-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
           disabled={submitting}
         />
       </div>
@@ -148,30 +148,42 @@ export function AccountForm({ onSuccess }: AccountFormProps) {
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas transition-colors hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Creating…" : "Create account"}
       </button>
 
       {response ? (
         <div
-          className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3"
+          className="mt-3 rounded-ledger border border-info bg-info-quiet p-3"
           role="status"
           aria-live="polite"
         >
-          <h4 className="text-xs font-semibold text-blue-900 uppercase tracking-wider mb-1">
+          <h4 className="section-label text-info mb-1">
             Response (POST /v1/accounts)
           </h4>
-          <pre className="text-xs text-blue-800 break-all whitespace-pre-wrap">{response}</pre>
+          <pre className="text-xs text-info break-all whitespace-pre-wrap">{response}</pre>
         </div>
       ) : null}
 
       {error ? (
-        <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3" role="alert" aria-live="polite">
-          <h4 className="text-xs font-semibold text-red-900 uppercase tracking-wider mb-1">
+        <div
+          className="mt-3 rounded-ledger border border-danger bg-danger-quiet p-3"
+          role="alert"
+          aria-live="polite"
+        >
+          <h4 className="section-label text-danger mb-1">
             Error (POST /v1/accounts)
           </h4>
-          <pre className="text-xs text-red-800 break-all whitespace-pre-wrap">{error}</pre>
+          <p className="text-sm text-danger">
+            The ledger rejected this request. Expand technical detail for the raw response.
+          </p>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-xs font-medium text-danger">
+              Technical detail
+            </summary>
+            <pre className="mt-2 text-xs text-danger break-all whitespace-pre-wrap">{error}</pre>
+          </details>
         </div>
       ) : null}
     </form>

@@ -6,9 +6,9 @@ const SEVERITY_STYLE: Record<
   Alert["severity"],
   { bg: string; text: string; border: string }
 > = {
-  low: { bg: "bg-blue-50", text: "text-blue-800", border: "border-blue-200" },
-  medium: { bg: "bg-amber-50", text: "text-amber-800", border: "border-amber-200" },
-  high: { bg: "bg-red-50", text: "text-red-800", border: "border-red-200" },
+  low: { bg: "bg-info-quiet", text: "text-info", border: "border-info" },
+  medium: { bg: "bg-warn-quiet", text: "text-warn", border: "border-warn" },
+  high: { bg: "bg-danger-quiet", text: "text-danger", border: "border-danger" },
 };
 
 interface AlertTableProps {
@@ -17,63 +17,76 @@ interface AlertTableProps {
 
 export function AlertTable({ alerts }: AlertTableProps) {
   return (
-    <table
-      data-testid="forensics-alerts-table"
-      className="w-full text-left border-collapse border border-slate-200 rounded-md"
-      aria-label="Flagged anomaly alerts"
-    >
-      <thead>
-        <tr className="text-xs text-slate-500 uppercase tracking-wider">
-          <th scope="col" className="pb-2 pr-2 text-slate-900 font-medium">
-            Transfer ID
-          </th>
-          <th scope="col" className="pb-2 text-slate-900 font-medium">
-            Severity
-          </th>
-          <th scope="col" className="pb-2 text-slate-900 font-medium">
-            Risk Score
-          </th>
-          <th scope="col" className="pb-2 text-slate-900 font-medium">
-            Reasons
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {alerts.length === 0 ? (
+    /* Overflow wrapper: the table keeps its ledger column widths (min-w) and
+       scrolls inside this div instead of overflowing the document at 375px. */
+    <div className="w-full max-w-full overflow-x-auto">
+      <table
+        data-testid="forensics-alerts-table"
+        className="w-full min-w-[540px] border-collapse border border-hairline text-left"
+        aria-label="Flagged anomaly alerts"
+      >
+        <thead>
           <tr>
-            <td colSpan={4} className="py-4 text-xs text-slate-500 text-center">
-              No alerts — no rule fired on this batch.
-            </td>
+            <th
+              scope="col"
+              className="section-label border-b border-hairline-strong bg-surface-sunken px-3 pb-2 pt-2 font-medium"
+            >
+              Transfer ID
+            </th>
+            <th
+              scope="col"
+              className="section-label border-b border-hairline-strong bg-surface-sunken px-3 pb-2 pt-2 font-medium"
+            >
+              Severity
+            </th>
+            <th
+              scope="col"
+              className="section-label border-b border-hairline-strong bg-surface-sunken px-3 pb-2 pt-2 font-medium"
+            >
+              Risk Score
+            </th>
+            <th
+              scope="col"
+              className="section-label border-b border-hairline-strong bg-surface-sunken px-3 pb-2 pt-2 font-medium"
+            >
+              Reasons
+            </th>
           </tr>
-        ) : (
-          alerts.map((alert) => {
-            const style = SEVERITY_STYLE[alert.severity];
-            return (
-              <tr
-                key={alert.transfer_id}
-                className="border-b border-slate-100 hover:bg-slate-50"
-              >
-                <td className="py-2 text-xs font-mono text-slate-900">
-                  {alert.transfer_id}
-                </td>
-                <td className="py-2 text-xs">
-                  <span
-                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${style.border} ${style.bg} ${style.text}`}
-                  >
-                    {alert.severity}
-                  </span>
-                </td>
-                <td className="py-2 text-xs font-mono text-slate-700">
-                  {alert.risk_score}
-                </td>
-                <td className="py-2 text-xs text-slate-600 break-words">
-                  {alert.reasons.join(", ")}
-                </td>
-              </tr>
-            );
-          })
-        )}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {alerts.length === 0 ? (
+            <tr>
+              <td colSpan={4} className="px-3 py-4 text-center text-xs text-ink-subtle">
+                No alerts — no rule fired on this batch.
+              </td>
+            </tr>
+          ) : (
+            alerts.map((alert) => {
+              const style = SEVERITY_STYLE[alert.severity];
+              return (
+                <tr key={alert.transfer_id} className="ledger-row hover:bg-surface-sunken">
+                  <td className="px-3 py-2 font-mono text-xs text-ink">
+                    {alert.transfer_id}
+                  </td>
+                  <td className="px-3 py-2 text-xs">
+                    <span
+                      className={`inline-flex items-center rounded-ledger border px-2 py-0.5 text-xs font-medium ${style.border} ${style.bg} ${style.text}`}
+                    >
+                      {alert.severity}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs text-ink-muted">
+                    {alert.risk_score}
+                  </td>
+                  <td className="break-words px-3 py-2 text-xs text-ink-subtle">
+                    {alert.reasons.join(", ")}
+                  </td>
+                </tr>
+              );
+            })
+          )}
+        </tbody>
+      </table>
+    </div>
   );
 }

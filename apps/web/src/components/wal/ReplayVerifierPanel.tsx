@@ -42,9 +42,9 @@ export function ReplayVerifierPanel() {
     <section
       data-testid="replay-verifier"
       aria-label="WAL crash-replay verifier"
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      className="rounded-ledger-lg border border-hairline bg-surface p-5 space-y-4"
     >
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="font-display text-base text-ink">
         Crash-replay verification
       </h3>
 
@@ -52,48 +52,53 @@ export function ReplayVerifierPanel() {
         data-testid="replay-verify-button"
         onClick={run}
         disabled={running}
-        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
       >
         {running ? "Verifying…" : "Verify replay"}
       </button>
 
       {state.status === "running" ? (
-        <p className="text-xs text-slate-500" aria-live="polite">
+        <p className="text-xs text-ink-subtle" aria-live="polite">
           Replaying the WAL into a shadow engine and comparing state hashes…
         </p>
       ) : null}
 
       {state.status === "done" && data ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
+          {/* The verdict is a stamp, not a badge: square, heavy-ruled, mono. */}
           <div
             data-testid="replay-match"
             role="region"
             aria-live="polite"
-            className={`rounded-md p-3 ${
+            className={`rounded-ledger border-2 p-4 ${
               matched
-                ? "border border-green-200 bg-green-50"
-                : "border border-red-200 bg-red-50"
+                ? "border-ok bg-ok-quiet"
+                : "border-danger bg-danger-quiet"
             }`}
           >
-            <h4 className="text-xs font-semibold uppercase tracking-wider mb-1">
+            <h4
+              className={`mb-1 font-mono text-sm font-semibold uppercase tracking-wider ${
+                matched ? "text-ok" : "text-danger"
+              }`}
+            >
               {matched
                 ? "SHADOW == LIVE — state hash matches"
                 : "MISMATCH — state hash diverges"}
             </h4>
-            <p className={`text-xs font-medium ${matched ? "text-green-800" : "text-red-800"}`}>
+            <p className={`text-xs font-medium ${matched ? "text-ok" : "text-danger"}`}>
               {matched
                 ? "The WAL replay rebuilt ledger state identical to the live engine."
                 : "The rebuilt shadow state differs from the live engine state."}
             </p>
             {!matched && (
-              <div className="mt-2 text-xs text-slate-600 font-mono break-all whitespace-pre-wrap">
+              <div className="mt-2 font-mono text-xs break-all whitespace-pre-wrap text-danger">
                 <p>shadow_hash_sha256: {data.shadow_hash_sha256}</p>
                 <p>live_hash_sha256: {data.live_hash_sha256}</p>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <HashChip
               label="Shadow hash (rebuilt from WAL)"
               testid="replay-shadow-hash"
@@ -106,9 +111,9 @@ export function ReplayVerifierPanel() {
             />
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-slate-600">
+          <div className="ledger-rule flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-ink-muted">
             <span>WAL sequence:</span>
-            <span data-testid="replay-wal-seq" className="font-mono text-slate-900">
+            <span data-testid="replay-wal-seq" className="font-mono text-ink">
               {data.wal_seq.toLocaleString()}
             </span>
           </div>
@@ -116,14 +121,18 @@ export function ReplayVerifierPanel() {
       ) : null}
 
       {state.status === "error" && state.error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3" role="alert" aria-live="polite">
-          <h4 className="text-xs font-semibold text-red-900 uppercase tracking-wider mb-1">
+        <div
+          className="rounded-ledger border border-danger bg-danger-quiet p-3"
+          role="alert"
+          aria-live="polite"
+        >
+          <h4 className="mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-danger">
             Replay verify failed
           </h4>
-          <p className="text-xs text-red-800 mb-1">
+          <p className="mb-1 text-xs text-danger">
             {state.error.status !== null ? `HTTP ${state.error.status}` : "Network error"}
           </p>
-          <pre className="text-xs text-red-700 break-all whitespace-pre-wrap">
+          <pre className="break-all whitespace-pre-wrap text-xs text-danger">
             {state.error.message}
           </pre>
         </div>
@@ -151,20 +160,20 @@ function HashChip({
   };
 
   return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-semibold text-slate-700 mb-1">{label}</p>
+    <div className="rounded-ledger border border-hairline bg-surface-sunken p-3">
+      <p className="section-label mb-1.5">{label}</p>
       <div className="flex items-center gap-2">
         <span
           data-testid={testid}
           title={hash}
-          className="flex-1 text-xs font-mono text-slate-900"
+          className="min-w-0 flex-1 font-mono text-xs text-ink"
         >
           {truncateMiddle(hash)}
         </span>
         <button
           onClick={copy}
           disabled={copied}
-          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-60 focus:outline-none"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-ledger border border-hairline-strong bg-surface px-3 py-2 text-xs font-medium text-ink-muted hover:bg-surface-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
         >
           {copied ? "Copied" : "Copy"}
         </button>

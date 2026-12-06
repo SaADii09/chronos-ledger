@@ -60,10 +60,10 @@ export function AccountTable({ refreshKey }: AccountTableProps) {
         data-testid="account-table"
         role="region"
         aria-label="Ledger accounts"
-        className="rounded-lg border border-red-200 bg-red-50 p-4"
+        className="rounded-ledger border border-danger bg-danger-quiet p-4"
       >
-        <h3 className="text-sm font-semibold text-red-900">Ledger accounts</h3>
-        <p className="mt-1 text-sm text-red-700" aria-live="polite">
+        <h3 className="text-sm font-semibold text-danger">Ledger accounts</h3>
+        <p className="mt-1 text-sm text-danger" aria-live="polite">
           {error}
         </p>
       </div>
@@ -78,79 +78,88 @@ export function AccountTable({ refreshKey }: AccountTableProps) {
       data-testid="account-table"
       role="region"
       aria-label="Ledger accounts"
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+      className="rounded-ledger border border-hairline bg-surface p-4"
     >
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold text-slate-900">Ledger accounts</h3>
+        <h3 className="text-sm font-semibold text-ink">Ledger accounts</h3>
         {loading ? (
-          <span className="text-xs text-slate-500">refreshing…</span>
+          <span className="text-xs text-ink-subtle">refreshing…</span>
         ) : null}
       </div>
 
-      <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <div className="mb-3 rounded-ledger border border-hairline bg-surface-sunken p-3">
         <div className="flex items-center gap-3">
-          <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
+          <span className="section-label">
             Double-entry invariant
           </span>
           <span
             data-testid="invariant-badge"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-ledger border px-2.5 py-0.5 text-xs font-medium ${
               invariantVariant === "online"
-                ? "bg-green-100 text-green-800 border-green-200"
+                ? "border-ok bg-ok-quiet text-ok"
                 : invariantVariant === "offline"
-                ? "bg-red-100 text-red-800 border-red-200"
-                : "bg-amber-100 text-amber-800 border-amber-200"
+                ? "border-danger bg-danger-quiet text-danger"
+                : "border-warn bg-warn-quiet text-warn"
             }`}
             aria-live="polite"
           >
             {invariantTitle}
           </span>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs font-mono text-ink-subtle">
             net_sum_minor={netSum === null ? "—" : netSum.toLocaleString()}
           </span>
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full text-sm text-left border-collapse">
+        <table className="w-full min-w-[560px] text-sm text-left border-collapse">
           <thead>
-            <tr className="border-b border-slate-200">
-              <th scope="col" className="pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <tr className="border-b border-hairline">
+              <th scope="col" className="pb-2 pl-3 pr-3 section-label">
                 Account ID
               </th>
-              <th scope="col" className="pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th scope="col" className="pb-2 pl-3 pr-3 section-label">
                 Currency
               </th>
-              <th scope="col" className="pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th scope="col" className="pb-2 pl-3 pr-3 section-label">
                 Kind
               </th>
-              <th scope="col" className="pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+              <th scope="col" className="ledger-spine pb-2 pl-4 pr-3 section-label text-right">
                 Balance (minor)
               </th>
-              <th scope="col" className="pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">
+              <th scope="col" className="ledger-spine pb-2 pl-4 pr-3 section-label text-right">
                 Version
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-hairline">
             {accounts.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-4 text-center text-sm text-slate-500">
+                <td colSpan={5} className="p-4 text-center text-sm text-ink-subtle">
                   No accounts yet. Create one with the form above.
                 </td>
               </tr>
             ) : (
               accounts.map((account) => (
-                <tr key={account.account_id} className="hover:bg-slate-50 transition-colors">
-                  <td className="p-3 text-sm text-slate-900 font-medium">
-                    {account.account_id}
+                <tr key={account.account_id} className="transition-colors hover:bg-surface-sunken">
+                  <td className="p-3 text-sm font-medium text-ink">
+                    <span
+                      className="block max-w-[15rem] truncate font-mono"
+                      title={account.account_id}
+                    >
+                      {account.account_id}
+                    </span>
                   </td>
-                  <td className="p-3 text-sm text-slate-700">{account.currency}</td>
-                  <td className="p-3 text-sm text-slate-700">{kindLabel(account.kind)}</td>
-                  <td className="p-3 text-sm text-slate-900 font-mono text-right">
+                  <td className="whitespace-nowrap p-3 font-mono text-sm text-ink-muted">
+                    {account.currency}
+                  </td>
+                  <td className="whitespace-nowrap p-3 text-sm text-ink-muted">
+                    {kindLabel(account.kind)}
+                  </td>
+                  <td className="ledger-spine whitespace-nowrap p-3 pl-4 text-right font-mono text-sm text-ink">
                     {account.balance_minor.toLocaleString()}
                   </td>
-                  <td className="p-3 text-sm text-slate-500 text-right">
+                  <td className="ledger-spine whitespace-nowrap p-3 pl-4 text-right font-mono text-sm text-ink-subtle">
                     {account.version.toLocaleString()}
                   </td>
                 </tr>

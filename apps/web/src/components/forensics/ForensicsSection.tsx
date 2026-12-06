@@ -11,10 +11,10 @@ import { ForensicsPanel } from "./ForensicsPanel";
 export function ForensicsSection() {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-slate-900">
+      <h2 className="font-display text-xl text-ink">
         Anomaly Forensics
       </h2>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-ink-muted">
         Runs the forensics service&rsquo;s four pure rule detectors over a
         sample stream or a custom batch: velocity bursts (too many debits from
         one account in a 60s window), structuring (3+ debits just below the
@@ -24,7 +24,9 @@ export function ForensicsSection() {
         merged alert per flagged transfer shows the union of rule reasons and
         the highest risk score.
       </p>
-      <ForensicsPanel />
+      <div className="mt-5">
+        <ForensicsPanel />
+      </div>
     </div>
   );
 }

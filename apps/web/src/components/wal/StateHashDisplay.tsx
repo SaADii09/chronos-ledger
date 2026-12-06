@@ -44,9 +44,9 @@ export function StateHashDisplay() {
     <section
       data-testid="state-hash-display"
       aria-label="Ledger state hash"
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+      className="rounded-ledger-lg border border-hairline bg-surface p-5 space-y-4"
     >
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="font-display text-base text-ink">
         Ledger state hash
       </h3>
 
@@ -54,19 +54,20 @@ export function StateHashDisplay() {
         data-testid="state-hash-refresh-button"
         onClick={fetchStateHash}
         disabled={fetching}
-        className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
       >
         {fetching ? "Refreshing…" : "Refresh state hash"}
       </button>
 
       {state.status === "fetching" ? (
-        <p className="text-xs text-slate-500" aria-live="polite">
+        <p className="text-xs text-ink-subtle" aria-live="polite">
           Fetching state hash from the ledger…
         </p>
       ) : null}
 
       {state.status === "done" && data ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        /* Hash and WAL sequence as ledger lines, not chips. */
+        <div className="ledger-rule">
           <HashField
             label="State hash (SHA-256)"
             testid="state-hash-sha256"
@@ -82,19 +83,19 @@ export function StateHashDisplay() {
 
       {state.status === "error" && state.error ? (
         <div
-          className="rounded-md border border-red-200 bg-red-50 p-3"
+          className="rounded-ledger border border-danger bg-danger-quiet p-3"
           role="alert"
           aria-live="polite"
         >
-          <h4 className="text-xs font-semibold text-red-900 uppercase tracking-wider mb-1">
+          <h4 className="mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-danger">
             State hash fetch failed
           </h4>
-          <p className="text-xs text-red-800 mb-1">
+          <p className="mb-1 text-xs text-danger">
             {state.error.status !== null
               ? `HTTP ${state.error.status}`
               : "Network error"}
           </p>
-          <p className="text-xs text-red-700 break-all whitespace-pre-wrap">
+          <p className="break-all whitespace-pre-wrap text-xs text-danger">
             {state.error.message}
           </p>
         </div>
@@ -113,12 +114,12 @@ function HashField({
   value: string;
 }) {
   return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-      <p className="text-xs font-semibold text-slate-700 mb-1">{label}</p>
+    <div className="ledger-row flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5">
+      <p className="section-label">{label}</p>
       <span
         data-testid={testid}
         title={value}
-        className="text-xs font-mono text-slate-900 break-all"
+        className="min-w-0 break-all font-mono text-xs text-ink sm:text-right"
       >
         {value}
       </span>

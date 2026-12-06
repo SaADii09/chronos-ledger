@@ -131,12 +131,12 @@ export function ForensicsPanel() {
     <section
       data-testid="forensics-panel"
       aria-label="Anomaly forensics"
-      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-5"
+      className="rounded-ledger-lg border border-hairline bg-surface p-5 space-y-5"
     >
-      <h3 className="text-sm font-semibold text-slate-900">
+      <h3 className="font-display text-base text-ink">
         Analyze transfers
       </h3>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-muted">
         Sends a sample stream or a custom batch to the forensics service
         ({NEXT_PUBLIC_FORENSICS_URL}) and inspects the real risk scores and
         reasons.
@@ -144,9 +144,9 @@ export function ForensicsPanel() {
 
       {/* --- Sample analyzer --- */}
       <div className="space-y-3">
-        <h4 className="text-xs font-semibold text-slate-700">Sample stream</h4>
-        <div className="flex items-center gap-3">
-          <label className="text-xs text-slate-600">
+        <h4 className="section-label">Sample stream</h4>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="font-mono text-xs text-ink-muted">
             n_transfers (0&hellip;5000)
           </label>
           <input
@@ -158,13 +158,13 @@ export function ForensicsPanel() {
               const v = Number(e.target.value);
               setNTransfers(Number.isNaN(v) ? nTransfers : v);
             }}
-            className="w-24 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:ring-1 focus:ring-blue-500"
+            className="w-24 rounded-ledger border border-hairline-strong bg-surface px-2 py-2 font-mono text-xs text-ink focus:border-accent"
           />
           <button
             data-testid="forensics-sample-button"
             onClick={handleAnalyzeSample}
             disabled={running}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-accent bg-accent px-4 py-2.5 text-sm font-medium text-canvas hover:border-accent-strong hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-60"
           >
             {running ? "Analyzing…" : "Analyze sample"}
           </button>
@@ -172,24 +172,24 @@ export function ForensicsPanel() {
       </div>
 
       {/* --- Custom batch analyzer --- */}
-      <div className="space-y-3 pt-3 border-t border-slate-100">
-        <h4 className="text-xs font-semibold text-slate-700">Custom batch</h4>
+      <div className="space-y-3 border-t border-hairline pt-3">
+        <h4 className="section-label">Custom batch</h4>
         <textarea
           data-testid="forensics-json-input"
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
           placeholder='{ "transfers": [ { "transfer_id": "t-1", "debit_account_id": "acc-a", "credit_account_id": "acc-b", "amount_minor": 51000, "currency": "USD", "timestamp": "2026-12-04T01:00:00Z" } ] }'
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-ledger border border-hairline-strong bg-surface px-3 py-2 font-mono text-xs text-ink focus:border-accent"
           rows={6}
         />
         <button
           onClick={handleAnalyzeBatch}
           disabled={running}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ledger border border-ink bg-ink px-4 py-2.5 text-sm font-medium text-canvas hover:border-ink-muted hover:bg-ink-muted disabled:cursor-not-allowed disabled:opacity-60"
         >
           {running ? "Analyzing…" : "Analyze batch"}
         </button>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-muted">
           Parsed client-side and POSTed as {`{ transfers: [...] }`}. Invalid
           JSON or a schema-invalid transfer shows the real error.
         </p>
@@ -197,14 +197,18 @@ export function ForensicsPanel() {
 
       {/* --- Error --- */}
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 p-3" role="alert" aria-live="polite">
-          <h4 className="text-xs font-semibold text-red-900 uppercase tracking-wider mb-1">
+        <div
+          className="rounded-ledger border border-danger bg-danger-quiet p-3"
+          role="alert"
+          aria-live="polite"
+        >
+          <h4 className="mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-danger">
             Analysis failed
           </h4>
-          <p className="text-xs text-red-800 mb-1">
+          <p className="mb-1 text-xs text-danger">
             {error.status !== null ? `HTTP ${error.status}` : "Request error"}
           </p>
-          <pre className="text-xs text-red-700 break-all whitespace-pre-wrap">
+          <pre className="break-all whitespace-pre-wrap text-xs text-danger">
             {error.message}
           </pre>
         </div>
@@ -214,20 +218,27 @@ export function ForensicsPanel() {
       {result && (
         <section className="mt-2 space-y-4">
           {result.offline && result.captured && (
-            <div className="inline-flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
-              OFFLINE &mdash; captured snapshot
-              <span className="text-amber-600">
-                ({result.captured.endpoint}, n_transfers={result.captured.n_transfers}, detector={result.captured.detector})
-              </span>
+            /* OFFLINE is a first-class provenance screen, not an error:
+               quiet sunken surface, labelled capture metadata. */
+            <div className="rounded-ledger border border-hairline bg-surface-sunken p-4">
+              <p className="font-mono text-xs font-semibold tracking-wider text-warn">
+                OFFLINE &mdash; captured snapshot
+              </p>
+              <p className="mt-2 break-words font-mono text-xs text-ink">
+                endpoint: {result.captured.endpoint} &middot; n_transfers={result.captured.n_transfers} &middot; detector={result.captured.detector}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                {result.captured.note}
+              </p>
             </div>
           )}
-          <div className="text-xs font-semibold text-slate-700">
+          <div className="font-mono text-xs text-ink-muted">
             Detector: {result.data.detector} &middot; Seed: {result.data.seed}
           </div>
           <AlertTable alerts={result.data.alerts} />
         </section>
       )}
-      <div data-testid="forensics-summary" className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div data-testid="forensics-summary" className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {result ? (
           <>
             <StatCard label="Total transfers" value={String(result.data.summary.total)} />
@@ -260,11 +271,11 @@ export function ForensicsPanel() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-      <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+    <div className="rounded-ledger border border-hairline bg-surface-sunken p-3">
+      <p className="section-label mb-1.5">
         {label}
       </p>
-      <p className="text-xs font-mono font-semibold text-slate-900">{value}</p>
+      <p className="font-mono text-sm font-semibold text-ink">{value}</p>
     </div>
   );
 }
